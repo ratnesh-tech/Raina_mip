@@ -1,0 +1,45 @@
+# ============================================================
+# .gitignore  —  Git ko batata hai ki KAUNSI files track NAHI karni
+# ============================================================
+# (Yeh file khud Git track karta hai, kyunki iska naam
+#  ".gitignore" hai — ignore karne wali file khud ignored nahi hoti.)
+
+# ---- Build output (har baar dobara banta hai) ----
+build/
+target/
+out/
+*.class
+
+# ---- Local server (Apache Tomcat — 50MB+, kabhi commit mat karo) ----
+tools/
+
+# ---- Downloaded libraries (setup.bat se dobara aa jaate hain) ----
+lib/*.jar
+
+# ---- Database file (real user data + runtime file) ----
+database/*.db
+database/*.db-journal
+database/*.db-wal
+database/*.db-shm
+
+# ---- Logs ----
+logs/
+*.log
+
+# ---- IDE / editor files ----
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+
+# ---- OS files ----
+Thumbs.db
+.DS_Store
+
+# ---- NEVER upload these (PRD Section 12) ----
+.env
+*.pem
+*.key
+secrets/
