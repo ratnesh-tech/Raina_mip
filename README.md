@@ -1,0 +1,162 @@
+# Secure Opinion Polling and Response Integrity Monitor
+
+> A secure online opinion polling platform with duplicate-vote prevention,
+> SHA-256 response integrity verification, full audit logging and suspicious
+> activity detection.
+
+![Java](https://img.shields.io/badge/Java-21-orange)
+![Servlet](https://img.shields.io/badge/Java_Servlets-6.0-blue)
+![SQLite](https://img.shields.io/badge/SQLite-3-003B57)
+![Tomcat](https://img.shields.io/badge/Apache_Tomcat-10.1.63-red)
+![License](https://img.shields.io/badge/Student_Project-BTech_CSE_AIML-green)
+
+---
+
+## 📌 Problem Statement
+
+Online polls are easy to manipulate: one person can vote many times, results can
+be tampered with inside the database, and there is often no record of *who* did
+*what* and *when*. Existing tools rarely give administrators a way to **prove**
+that the stored responses were not modified.
+
+## 🎯 Objectives
+
+1. Allow registered users to participate in polls — **one vote per user per poll**.
+2. Prevent duplicate submissions at the **database level** (not just in Java).
+3. Generate a **SHA-256 hash** for every response so tampering is detectable.
+4. Record an **audit trail** of all important activities.
+5. Detect and surface **suspicious activities** using configurable rules.
+6. Give administrators a **monitoring dashboard** with live statistics.
+
+## ✨ Features
+
+### Normal User
+- Register / Login / Logout (PBKDF2-hashed passwords)
+- View active polls, questions and options
+- Submit exactly **one response per poll**
+- Confirmation message after submission
+- View published results and own participation history
+
+### Administrator
+- Separate, role-protected admin login (no public registration)
+- Create / update / open / close polls
+- View registered users and monitor submissions
+- View results and statistics
+- **Verify response integrity** (recompute & compare SHA-256 hashes)
+- Review audit logs and suspicious activities
+
+## 🛠 Technology Stack
+
+| Layer | Technology |
+|---|---|
+| Presentation | HTML5, CSS3 |
+| Controller | Java Servlets (Jakarta Servlet 6.0) |
+| Service | Plain Java (OOP) |
+| Data Access | JDBC (`PreparedStatement`) |
+| Database | SQLite (single file) |
+| Password hashing | PBKDF2-With-HMAC-SHA256 |
+| Integrity | SHA-256 (`java.security.MessageDigest`) |
+| Server | Apache Tomcat 10.1.63 |
+| Build | `javac` + `scripts/build.bat` (no Maven) |
+| VCS | Git + GitHub |
+
+**Not used (per PRD):** Spring Boot, React, Node.js, MongoDB, PHP, MySQL, Angular.
+
+## 📁 Folder Structure
+
+```
+Raina_mip/
+├── src/main/java/com/polling/
+│   ├── controller/    # Java Servlets — HTTP request handling
+│   ├── service/       # Business logic + security rules
+│   ├── dao/           # JDBC database operations
+│   ├── model/         # Plain Java objects (User, Poll, Response…)
+│   ├── util/          # HashUtil, PasswordUtil, Escaper, CSRF, DB
+│   └── filter/        # AuthFilter, AdminFilter, CSRF filter
+├── src/main/webapp/
+│   ├── css/  js/  images/
+│   └── WEB-INF/web.xml
+├── database/          # schema.sql  (+ polling.db, git-ignored)
+├── docs/              # PRD, architecture, DB design, milestones, guides
+├── tests/             # Test cases and test scripts
+├── scripts/           # setup.bat, build.bat, start/stop-tomcat.bat
+├── lib/               # Downloaded JARs (git-ignored, fetched by setup.bat)
+├── tools/             # Apache Tomcat (git-ignored)
+├── .gitignore
+└── README.md
+```
+
+> **Why no `pom.xml`?** The PRD suggests it, but this project intentionally uses
+> plain `javac` + a build script so that every build step is visible and
+> understandable. See `docs/architecture.md`.
+
+## 🗄 Database Design
+
+Seven tables: `users`, `admins`, `polls`, `poll_options`, `responses`,
+`audit_logs`, `suspicious_activities`.
+
+Full DDL, ER diagram and relationship explanation:
+**[`docs/database-design.md`](docs/database-design.md)**
+
+Key constraint (the heart of duplicate-vote prevention):
+
+```sql
+CONSTRAINT uq_user_poll UNIQUE (user_id, poll_id)
+```
+
+## 🚀 Installation
+
+```powershell
+# 1. Clone
+git clone https://github.com/ratnesh-tech/Raina_mip.git
+cd Raina_mip
+
+# 2. Download dependencies (Tomcat + JARs, ~27 MB, one time)
+scripts\setup.bat
+
+# 3. Build + deploy
+scripts\build.bat
+
+# 4. Run
+scripts\start-tomcat.bat
+#    → open http://localhost:8080/secure-polling/
+# Stop with:
+scripts\stop-tomcat.bat
+```
+
+**Prerequisites:** JDK 21+ and Git. Nothing else.
+
+## ⚙️ Configuration
+
+| Item | Where | Default |
+|---|---|---|
+| Port | `tools/apache-tomcat-10.1.63/conf/server.xml` | `8080` |
+| Context path | `scripts/build.bat` → `WAR_NAME` | `/secure-polling` |
+| DB file | `com.polling.util.DbConnection` | `database/polling.db` |
+| PBKDF2 iterations | `com.polling.util.PasswordUtil` | `120000` |
+
+## 🧪 Testing
+
+See `tests/` — each test case documents its **expected output**.
+
+## 🖼 Screenshots
+
+_Stage 16 — will be added after the UI is complete._
+
+## 🔮 Future Improvements
+
+- Rate limiting / CAPTCHA on login
+- Hash stored in a separate write-protected store (true tamper-evidence)
+- Poll categories, multi-choice polls, ranked voting
+- Email verification and password reset
+- Export results as CSV
+
+## 👩‍💻 Developer
+
+**Ratnesh** — BTech CSE AIML, 3rd Semester
+Repository: <https://github.com/ratnesh-tech/Raina_mip>
+
+---
+
+*This is an academic project. SHA-256 here provides **integrity verification,
+not encryption** — see `docs/security-risks.md` §8 for the honest limitations.*
