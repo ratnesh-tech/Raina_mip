@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Active Polls — Secure Opinion Polling</title>
+    <link rel="stylesheet" href="{{ctx}}/css/style.css">
+</head>
+<body class="page-admin">
+
+<header class="site-header">
+    <div class="container header-inner">
+        <span class="brand">🗳️ Secure Opinion Polling</span>
+        <nav class="top-nav">
+            <span class="whoami">👤 {{username}}</span>
+
+            <!--
+              Logout is a POST (not a link) because it changes server state.
+              A GET link would be a CSRF vulnerability: any page could log
+              the user out with just <img src="/logout">.
+              The hidden _csrf field ties this request to OUR session.
+            -->
+            <form method="post" action="{{ctx}}/logout" class="inline-form">
+                <input type="hidden" name="_csrf" value="{{csrf}}">
+                <button type="submit" class="btn btn-sm btn-ghost">Log Out</button>
+            </form>
+        </nav>
+    </div>
+</header>
+
+<main class="container" style="padding:2rem 1.25rem;">
+
+    <h1>Active Polls</h1>
+
+    {{polls_html}}
+
+</main>
+
+<footer class="site-footer">
+    <div class="container">BTech CSE AIML Academic Project</div>
+</footer>
+
+</body>
+</html>
