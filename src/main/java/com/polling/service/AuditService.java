@@ -108,6 +108,21 @@ public class AuditService {
         }
     }
 
+    /* ---- Response-specific helpers (Stage 8) ---- */
+
+    /**
+     * FR-08: "Response submissions" - ek successfully saved vote.
+     *
+     * <p>Details me <b>option_id</b> rakha hai, <b>option text nahi</b>:
+     * text user input hai aur audit log admin dashboard par render hoga.
+     * Id number se wahi kaam chalta hai aur XSS ka koi raasta nahi.</p>
+     */
+    public void responseSubmitted(long userId, long pollId, long optionId,
+                                  String ip) {
+        auditDao.insert(userId, null, AuditDao.ACTION_RESPONSE_SUBMITTED,
+                "poll", pollId, "optionId=" + optionId, ip);
+    }
+
     /**
      * Details ko ek line me cut kar deta hai.
      *

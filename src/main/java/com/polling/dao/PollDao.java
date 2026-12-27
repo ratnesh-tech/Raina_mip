@@ -145,6 +145,62 @@ public class PollDao {
         return list;
     }
 
+    /**
+     * Ek option apne id se (vote validation ke liye, FR-05).
+     *
+     * <p><b>Isko pollId se compare karna mat bhoolna.</b> Option ka id
+     * akela kuch nahi batata - kisi aur poll ka bhi option ho sakta hai.
+     * Isliye {@link com.polling.service.ResponseService} hamesha
+     * <code>option.getPollId() == pollId</code> check karta hai. Warna
+     * user poll A ke page se poll B ka option vote kar sakta.</p>
+     */
+    public PollOption findOption(long optionId) throws SQLException {
+        final String sql = "SELECT id, poll_id, option_text, display_order "
+                         + "FROM poll_options WHERE id = ?";
+        try (Connection conn = DbConnection.get();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, optionId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    return null;
+                }
+                PollOption o = new PollOption();
+                o.setId(rs.getLong("id"));
+                o.setPollId(rs.getLong("poll_id"));
+                o.setOptionText(rs.getString("option_text"));
+                o.setDisplayOrder(rs.getInt("display_order"));
+                return o;
+            }
+        }
+    }
+
+    /**
+     * Sirf ACTIVE polls + options (voter ke liye, FR-05 "display active
+     * polls").
+     *
+     * <p>DRAFT dikhana theek nahi: woh publish nahi hua. CLOSED dikhana
+     * bhi nahi: unpar vote nahi ho sakta, aur results Stage 13 ka kaam
+     * hai - beech me half-closed polls dikhakar sirf confusion hoga.</p>
+     */
+    public List<Poll> findActive() throws SQLException {
+        final String sql = "SELECT id, title, description, status, created_by, "
+                         + "created_at, updated_at, opened_at, closed_at "
+                         + "FROM polls WHERE status = 'ACTIVE' "
+                         + "ORDER BY opened_at DESC, id DESC";
+        List<Poll> list = new ArrayList<>();
+        try (Connection conn = DbConnection.get();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                list.add(map(rs));
+            }
+        }
+        for (Poll p : list) {
+            p.getOptions().addAll(findOptions(p.getId()));
+        }
+        return list;
+    }
+
     private List<PollOption> findOptions(long pollId) throws SQLException {
         final String sql = "SELECT id, poll_id, option_text, display_order "
                          + "FROM poll_options WHERE poll_id = ? "

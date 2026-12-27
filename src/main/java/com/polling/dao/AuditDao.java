@@ -39,6 +39,12 @@ public class AuditDao {
     public static final String ACTION_POLL_DEACTIVATED  = "POLL_DEACTIVATED";
     public static final String ACTION_POLL_CLOSED       = "POLL_CLOSED";
 
+    // FR-08 ki list me "Response submissions" aur "Duplicate submission
+    // attempts" alag-alag items hain - isliye alag actions.
+    public static final String ACTION_RESPONSE_SUBMITTED     = "RESPONSE_SUBMITTED";
+    public static final String ACTION_DUPLICATE_SUBMISSION   = "DUPLICATE_SUBMISSION";
+    public static final String ACTION_VOTE_REJECTED          = "VOTE_REJECTED";
+
     /**
      * Ek audit entry likhta hai.
      *

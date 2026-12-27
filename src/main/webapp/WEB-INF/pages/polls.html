@@ -32,6 +32,18 @@
 
     <h1>Active Polls</h1>
 
+    <!--
+      Flash: one-shot message after a PRG redirect (e.g. the green
+      "Response submitted successfully." from /vote). Escaped by the
+      servlet before it ever reaches this template.
+    -->
+    {{flash_html}}
+
+    <!--
+      {{polls_html}} is built in PollsServlet. Poll titles, descriptions
+      and option texts are all user/admin input, so every one of them
+      goes through Escaper before it gets here (stored XSS defence).
+    -->
     {{polls_html}}
 
 </main>

@@ -77,16 +77,39 @@ public final class Web {
     /** 400 Bad Request - galat input (server ko pata hai kya bigda). */
     public static void badRequest(HttpServletResponse resp, String message)
             throws IOException {
-        resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+        statusPage(resp, HttpServletResponse.SC_BAD_REQUEST,
+                "⚠️ Bad Request", message, "");
+    }
+
+    /**
+     * Kisi bhi status ka chhota error page, context path ke saath.
+     *
+     * <p>Yeh {@link #badRequest} ka general form hai. Vote rejection
+     * (Stage 8) ko 409/400/404 chahiye tha, aur har jagah "Back to
+     * polls" link chahiye tha - isliye ctx parameter liya. Puri tarah
+     * escaped output: message user input ho sakta hai (nahi, yahan to
+     * hamare constants hain, par bhool jaane par bhi safe).</p>
+     *
+     * @param ctx request ka context path, e.g. <code>/secure-polling</code>;
+     *            empty ho to Home link "/"
+     */
+    public static void statusPage(HttpServletResponse resp, int status,
+                                  String heading, String message, String ctx)
+            throws IOException {
+        String home = (ctx == null || ctx.isEmpty()) ? "/" : ctx + "/";
+        resp.setStatus(status);
         resp.setContentType("text/html; charset=UTF-8");
         securityHeaders(resp);
         resp.getWriter().write(
-                "<!DOCTYPE html><html><head><meta charset=\"UTF-8\"><title>400</title>"
-              + "<link rel=\"stylesheet\" href=\"/secure-polling/css/style.css\">"
+                "<!DOCTYPE html><html><head><meta charset=\"UTF-8\"><title>"
+              + status + "</title>"
+              + "<link rel=\"stylesheet\" href=\"" + Escaper.attr(home)
+              + "css/style.css\">"
               + "</head><body class=\"page-error\"><main class=\"container error-box\">"
-              + "<h1>⚠️ Bad Request</h1><p>"
-              + Escaper.html(message)
-              + "</p><a class=\"btn btn-primary\" href=\"/secure-polling/\">Home</a>"
+              + "<h1>" + Escaper.html(heading) + "</h1><p class=\"msg msg-error\">"
+              + Escaper.html(message) + "</p>"
+              + "<a class=\"btn btn-primary\" href=\"" + Escaper.attr(home)
+              + "polls\">Back to polls</a>"
               + "</main></body></html>");
     }
 
