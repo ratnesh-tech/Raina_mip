@@ -1,0 +1,98 @@
+package com.polling.dao;
+
+import com.polling.util.DbConnection;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.SQLException;
+
+/**
+ * <b>DAO</b> - <code>audit_logs</code> table (FR-08, PRD table #6).
+ *
+ * <h2>Yeh table kaun sa hai jo "sirf insert" karta hai?</h2>
+ * Audit log <b>append-only</b> hai: nayi entry kabhi update/delete nahi
+ * hoti. Isliye is DAO me koi update/delete method hi nahi - API hi yeh
+ * bata deti hai ki data immutable hai.
+ *
+ * <h2>actor_user_id XOR actor_admin_id</h2>
+ * <ul>
+ *   <li>Normal user ne kiya → <code>actor_user_id</code> bhara,
+ *       <code>actor_admin_id</code> NULL</li>
+ *   <li>Admin ne kiya → ulta</li>
+ *   <li>System ne kiya (jaise startup) → dono NULL</li>
+ * </ul>
+ * Yeh dono ek saath bharna <b>kabhi nahi</b> - warna "kaun tha" ka
+ * sawaal hi do jawab dega.
+ *
+ * <h2>IP address kyun?</h2>
+ * Suspicious activity (Stage 12) ke liye "kis IP se aaya" pata hona
+ * chahiye. Yahan hi record hota hai.
+ */
+public class AuditDao {
+
+    /** Actions ke naam - string literals phailne nahi chahiye. */
+    public static final String ACTION_ADMIN_LOGIN       = "ADMIN_LOGIN";
+    public static final String ACTION_ADMIN_LOGIN_FAIL  = "ADMIN_LOGIN_FAILED";
+    public static final String ACTION_POLL_CREATED      = "POLL_CREATED";
+    public static final String ACTION_POLL_UPDATED      = "POLL_UPDATED";
+    public static final String ACTION_POLL_ACTIVATED    = "POLL_ACTIVATED";
+    public static final String ACTION_POLL_DEACTIVATED  = "POLL_DEACTIVATED";
+    public static final String ACTION_POLL_CLOSED       = "POLL_CLOSED";
+
+    /**
+     * Ek audit entry likhta hai.
+     *
+     * <p><b>Failure par exception NAHI.</b> Audit log ka kaam hai
+     * business operation ko rokna nahi. Agar audit write fail jaaye to
+     * hum exception throw karke poll create nahi rokenge - sirf log me
+     * note karenge. (Trade-off: audit me entry kho sakti hai. Production
+     * me iske liye alag durable queue hoti hai.)</p>
+     *
+     * @param actorUserId    normal user ka id ya null
+     * @param actorAdminId   admin ka id ya null
+     * @param action         {@link AuditDao} ke ACTION_* constants me se
+     * @param entityType     "poll", "user", ... ya null
+     * @param entityId       us entity ki id ya null
+     * @param details        free text (HTML nahi - plain text)
+     * @param ipAddress      caller ka IP ya null
+     */
+    public void insert(Long actorUserId, Long actorAdminId, String action,
+                       String entityType, Long entityId, String details,
+                       String ipAddress) {
+
+        final String sql = "INSERT INTO audit_logs "
+                + "(actor_user_id, actor_admin_id, action, entity_type, "
+                + " entity_id, details, ip_address) VALUES (?, ?, ?, ?, ?, ?, ?)";
+
+        try (Connection conn = DbConnection.get();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            if (actorUserId == null) {
+                ps.setNull(1, java.sql.Types.INTEGER);
+            } else {
+                ps.setLong(1, actorUserId);
+            }
+            if (actorAdminId == null) {
+                ps.setNull(2, java.sql.Types.INTEGER);
+            } else {
+                ps.setLong(2, actorAdminId);
+            }
+            ps.setString(3, action);
+            ps.setString(4, entityType);
+            if (entityId == null) {
+                ps.setNull(5, java.sql.Types.INTEGER);
+            } else {
+                ps.setLong(5, entityId);
+            }
+            ps.setString(6, details);
+            ps.setString(7, ipAddress);
+
+            ps.executeUpdate();
+
+        } catch (SQLException e) {
+            // Audit failure business ko nahi rokna. Sirf log me daalo.
+            System.err.println("[AuditDao] FAILED to write audit log for action="
+                    + action + ": " + e.getMessage());
+        }
+    }
+}

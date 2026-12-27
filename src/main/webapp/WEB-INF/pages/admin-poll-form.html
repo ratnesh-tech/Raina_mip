@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{heading}} — Admin Console</title>
+    <link rel="stylesheet" href="{{ctx}}/css/style.css">
+</head>
+<body class="page-admin">
+
+<header class="site-header">
+    <div class="container header-inner">
+        <span class="brand">🛡️ Admin Console</span>
+        <nav class="top-nav">
+            <a href="{{ctx}}/admin">Dashboard</a>
+            <a href="{{ctx}}/admin/polls">Polls</a>
+            <span class="whoami">👤 {{username}} <span class="badge badge-role">ADMIN</span></span>
+        </nav>
+    </div>
+</header>
+
+<main class="container" style="padding:2rem 1.25rem;">
+
+    <div class="form-card" style="max-width:640px;margin:0 auto;">
+
+        <h1 style="font-size:1.4rem;">{{heading}}</h1>
+
+        {{errors_html}}
+        {{note_html}}
+
+        <!--
+          Same servlet handles create and edit; only the action URL and
+          the hidden id differ. The id travels in a hidden field (not the
+          query string) so the POST body carries everything.
+        -->
+        <form method="post" action="{{form_action}}" autocomplete="off" novalidate>
+            <input type="hidden" name="_csrf" value="{{csrf}}">
+            <input type="hidden" name="id" value="{{id}}">
+
+            <div class="form-group">
+                <label for="title">Poll Title</label>
+                <input type="text" id="title" name="title"
+                       value="{{title}}"
+                       placeholder="e.g. Best programming language for backend?"
+                       maxlength="200" required autofocus>
+            </div>
+
+            <div class="form-group">
+                <label for="description">Description <span class="hint">(optional)</span></label>
+                <textarea id="description" name="description" rows="3"
+                          maxlength="2000"
+                          placeholder="Context, rules, deadline...">{{description}}</textarea>
+            </div>
+
+            <h2 style="font-size:1.05rem;margin:1.5rem 0 .75rem;">Options</h2>
+            <p class="hint" style="margin-top:-.4rem;">
+                At least two are required. Blank rows are ignored, so leave
+                the rest empty.
+            </p>
+
+            {{options_html}}
+
+            <button type="submit" class="btn btn-primary" style="width:100%;margin-top:1rem;">
+                {{submit_label}}
+            </button>
+        </form>
+
+        <p class="hint" style="text-align:center;margin-top:1rem;">
+            <a href="{{ctx}}/admin/polls">Back to polls</a>
+        </p>
+    </div>
+
+</main>
+
+<footer class="site-footer">
+    <div class="container">BTech CSE AIML Academic Project</div>
+</footer>
+
+</body>
+</html>

@@ -136,6 +136,44 @@ public final class SessionUtil {
     }
 
     /**
+     * Flash message: ek request ke liye message, agli request me ek baar
+     * dikhakar gayab.
+     *
+     * <h2>Yeh query parameter se behtar kyun hai?</h2>
+     * <pre>
+     *   ?err=Poll+not+found        --&gt; URL me message, browser history me
+     *   ?err=&lt;script&gt;...          --&gt; XSS ka raasta (agar kabhi bhool jaao
+     *                                  ko encode karna)
+     *   session flash              --&gt; message URL me kabhi nahi aata
+     * </pre>
+     * Flash apne aap delete ho jaata hai ({@link #takeFlash}) - dobara
+     * dikhne ka sawaal nahi.
+     */
+    public static final String KEY_FLASH = "FLASH";
+
+    /** Agli request ke liye message set karta hai. */
+    public static void setFlash(HttpServletRequest req, String message) {
+        if (message != null) {
+            session(req).setAttribute(KEY_FLASH, message);
+        }
+    }
+
+    /**
+     * Message padhta hai aur <b>turant hata deta hai</b>.
+     *
+     * @return message ya <code>null</code>
+     */
+    public static String takeFlash(HttpServletRequest req) {
+        HttpSession s = peek(req);
+        if (s == null) {
+            return null;
+        }
+        Object v = s.getAttribute(KEY_FLASH);
+        s.removeAttribute(KEY_FLASH);
+        return (v instanceof String str) ? str : null;
+    }
+
+    /**
      * Logout: session ko poori tarah uda deta hai.
      *
      * <p><b>invalidate() kyun zaroori?</b> Sirf attributes hata dena kaafi

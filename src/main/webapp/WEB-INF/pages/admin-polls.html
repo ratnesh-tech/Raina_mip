@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Polls — Admin Console</title>
+    <link rel="stylesheet" href="{{ctx}}/css/style.css">
+</head>
+<body class="page-admin">
+
+<header class="site-header">
+    <div class="container header-inner">
+        <span class="brand">🛡️ Admin Console</span>
+        <nav class="top-nav">
+            <a href="{{ctx}}/admin">Dashboard</a>
+            <a href="{{ctx}}/admin/polls">Polls</a>
+            <a href="{{ctx}}/polls">User View</a>
+            <span class="whoami">👤 {{username}} <span class="badge badge-role">ADMIN</span></span>
+
+            <form method="post" action="{{ctx}}/logout" class="inline-form">
+                <input type="hidden" name="_csrf" value="{{csrf}}">
+                <button type="submit" class="btn btn-sm btn-ghost">Log Out</button>
+            </form>
+        </nav>
+    </div>
+</header>
+
+<main class="container" style="padding:2rem 1.25rem;">
+
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;">
+        <h1 style="margin:0;">Polls</h1>
+        <a class="btn btn-primary" href="{{ctx}}/admin/polls/new">+ New Poll</a>
+    </div>
+
+    {{flash_html}}
+
+    <!--
+      {{polls_html}} is built in PollAdminListServlet. Every value in it
+      goes through Escaper before it gets here, because poll titles and
+      descriptions are user input (stored XSS would otherwise be possible).
+    -->
+    {{polls_html}}
+
+</main>
+
+<footer class="site-footer">
+    <div class="container">BTech CSE AIML Academic Project</div>
+</footer>
+
+</body>
+</html>

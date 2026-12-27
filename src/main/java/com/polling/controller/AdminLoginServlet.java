@@ -2,6 +2,7 @@ package com.polling.controller;
 
 import com.polling.model.Admin;
 import com.polling.service.AdminAuthService;
+import com.polling.service.AuditService;
 import com.polling.util.CsrfUtil;
 import com.polling.util.SessionUtil;
 import com.polling.util.Template;
@@ -58,9 +59,13 @@ public class AdminLoginServlet extends HttpServlet {
 
     private transient AdminAuthService adminAuthService;
 
+    /** FR-03 last bullet: "Record important administrator activities." */
+    private transient AuditService auditService;
+
     @Override
     public void init() {
         adminAuthService = new AdminAuthService();
+        auditService = new AuditService();
     }
 
     /** GET = admin login form. */
@@ -117,8 +122,13 @@ public class AdminLoginServlet extends HttpServlet {
             Admin admin = adminAuthService.login(username, password);
 
             if (admin == null) {
-                // Stage 11: yahan audit log "ADMIN_LOGIN_FAILED" banega.
-                // Stage 12: repeated failures suspicious activity banenge.
+                // FR-03 "record important administrator activities":
+                // failed admin sign-in goes to audit_logs. actor is NULL
+                // on purpose - we do not know WHICH admin (or whether it
+                // was one) tried with this username.
+                // Stage 12 turns repeated rows here into a flag.
+                auditService.adminLoginFailed(
+                        Validation.trim(username), req.getRemoteAddr());
                 LOG.warning("[AdminLogin] failed sign-in attempt for username '"
                         + Validation.trim(username) + "' from " + req.getRemoteAddr());
                 renderForm(req, resp, username, next,
@@ -135,7 +145,10 @@ public class AdminLoginServlet extends HttpServlet {
             HttpSession fresh = SessionUtil.session(req);
             SessionUtil.storeAdmin(fresh, admin.getId(), admin.getUsername());
 
-            // Stage 11: yahan audit log "ADMIN_LOGIN" banega.
+            // FR-03 "record important administrator activities": successful
+            // admin sign-in is audited with the real actor id.
+            auditService.adminLogin(admin.getId(), true,
+                    admin.getUsername(), req.getRemoteAddr());
             LOG.info("[AdminLogin] admin '" + admin.getUsername() + "' signed in");
 
             Web.redirect(resp, req.getContextPath() + next);
