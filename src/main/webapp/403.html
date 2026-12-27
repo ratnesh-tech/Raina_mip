@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>403 Access Denied</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="page-error">
+
+<!--
+  Served by web.xml for every HTTP 403 (role-based access failure).
+
+  This is deliberately separate from error.html: "you are logged in as the
+  wrong kind of account" is a different message from "something broke".
+  Note it reveals NOTHING about what the page would have shown.
+-->
+<main class="container error-box">
+    <h1>Access Denied</h1>
+    <p>
+        You are signed in, but your account does not have permission to
+        open this page.
+    </p>
+    <p class="error-code">
+        Administrator pages require an administrator account
+        (<code>/admin/login</code>). User pages require a signed-in user
+        (<code>/login</code>).
+    </p>
+    <a class="btn btn-primary" href="./">Back to Home</a>
+</main>
+
+</body>
+</html>

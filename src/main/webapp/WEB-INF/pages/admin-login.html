@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Administrator Login — Secure Opinion Polling</title>
+    <link rel="stylesheet" href="{{ctx}}/css/style.css">
+</head>
+<body class="page-landing" style="background:#0f172a;">
+
+<header class="site-header">
+    <div class="container header-inner">
+        <span class="brand">🛡️ Secure Opinion Polling</span>
+        <nav class="top-nav">
+            <a href="{{ctx}}/">Home</a>
+            <a href="{{ctx}}/login">User Login</a>
+            <a href="{{ctx}}/register">Register</a>
+        </nav>
+    </div>
+</header>
+
+<main class="container" style="padding:2.5rem 1.25rem;">
+
+    <!--
+      This file lives in WEB-INF/pages/ so it is NOT served directly.
+      AdminLoginServlet reads it and replaces {{...}} placeholders.
+
+      NOTE: this is a SEPARATE page from the user login (/login).
+      Separate entry point = separate credential store = a stolen
+      user password can never open the admin area.
+    -->
+    <div class="form-card">
+        <h1 style="font-size:1.5rem;">Administrator Sign In</h1>
+        <p class="hint" style="margin-bottom:1.25rem;">
+            Restricted area. All activities from this account are audited.
+        </p>
+
+        {{errors_html}}
+
+        <form method="post" action="{{ctx}}/admin/login" autocomplete="off" novalidate>
+            <!-- CSRF token -->
+            <input type="hidden" name="_csrf" value="{{csrf}}">
+
+            <!-- Where to go after a successful sign-in (sanitised server-side) -->
+            <input type="hidden" name="next" value="{{next}}">
+
+            <div class="form-group">
+                <label for="username">Admin Username</label>
+                <input type="text" id="username" name="username"
+                       value="{{username}}"
+                       placeholder="admin"
+                       maxlength="100" required autofocus>
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password"
+                       maxlength="128" required>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width:100%;">
+                Sign In
+            </button>
+        </form>
+
+        <p class="hint" style="text-align:center;margin-top:1rem;">
+            Not an administrator? <a href="{{ctx}}/login">User login</a>
+        </p>
+    </div>
+
+</main>
+
+<footer class="site-footer">
+    <div class="container">BTech CSE AIML Academic Project</div>
+</footer>
+
+</body>
+</html>

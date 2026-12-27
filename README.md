@@ -134,6 +134,7 @@ scripts\stop-tomcat.bat
 | Context path | `scripts/build.bat` → `WAR_NAME` | `/secure-polling` |
 | DB file | `com.polling.util.DbConnection` | `database/polling.db` |
 | PBKDF2 iterations | `com.polling.util.PasswordUtil` | `120000` |
+| Admin account | `com.polling.util.AdminSeeder` | seeded on first start; password in `POLLING_ADMIN_PASSWORD` env var, or generated into `database/admin-credentials.txt` (**gitignored**) |
 
 ## 🧪 Testing
 

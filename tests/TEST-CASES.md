@@ -130,7 +130,10 @@ Server log (check for errors here, never in the browser):
 | | |
 |---|---|
 | **Steps** | 1. Logged-out user opens `/polls`<br>2. Normal user opens `/admin/dashboard`<br>3. Normal user opens `/admin/*` directly |
-| **Expected** | 1. 302 → `/login?next=%2Fpolls`<br>2. **403 Forbidden**, no admin data in the HTML<br>3. `suspicious_activities` gains `UNAUTHORIZED_ADMIN_ACCESS` |
+| **Expected** | 1. 302 → `/login?next=%2Fpolls`<br>2. **403 Forbidden**, no admin data in the HTML<br>3. `suspicious_activities` gains `UNAUTHORIZED_ADMIN_ACCESS` **(flag raised in Stage 12)** |
+
+> Parts 1-2 are the Stage 6 gate. Part 3 needs `suspicious_activities`,
+> which is Stage 12's feature — the Stage 12 gate covers it.
 
 ## TC-17 — Session logout *(Stage 5)*
 
@@ -168,7 +171,7 @@ Server log (check for errors here, never in the browser):
 |---|---|
 | 4 | App boots; `polling.db` exists with **7 tables** |
 | 5 | TC-01, TC-02, TC-03, TC-04, TC-17, TC-18 |
-| 6 | TC-05, TC-16 |
+| 6 | TC-05, TC-16 parts 1-2 (part 3's flag is raised in Stage 12) |
 | 7 | TC-06, TC-07, TC-08 |
 | 8 | TC-09, TC-11 |
 | 9 | TC-10, TC-12 |

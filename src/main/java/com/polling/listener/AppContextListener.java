@@ -1,5 +1,6 @@
 package com.polling.listener;
 
+import com.polling.util.AdminSeeder;
 import com.polling.util.DbConnection;
 import com.polling.util.SchemaInitializer;
 
@@ -30,10 +31,18 @@ import java.sql.DatabaseMetaData;
 @WebListener
 public class AppContextListener implements ServletContextListener {
 
+    /**
+     * JUL logger - wajah wahi jo AdminSeeder me: webapp ka System.out
+     * sirf console par jaata hai aur chhup jaata hai. Logger se messages
+     * <code>logs/catalina.*.log</code> me milte hain.
+     */
+    private static final java.util.logging.Logger LOG =
+            java.util.logging.Logger.getLogger(AppContextListener.class.getName());
+
     /** Context band hone par koi khaas cleanup nahi - connections already close. */
     @Override
     public void contextDestroyed(ServletContextEvent sce) {
-        System.out.println("[AppContextListener] Application shutting down.");
+        LOG.info("[AppContextListener] Application shutting down.");
     }
 
     /** App start par: schema create + connectivity verify. */
@@ -43,21 +52,24 @@ public class AppContextListener implements ServletContextListener {
         try {
             SchemaInitializer.init();
 
+            // FR-03: admin account seed karna (public registration se nahi).
+            // Andar hi andar check karta hai ki admin pehle se hai ya nahi.
+            AdminSeeder.seed();
+
             try (Connection c = DbConnection.get()) {
                 DatabaseMetaData md = c.getMetaData();
-                System.out.println("[AppContextListener] DB connected: "
+                LOG.info("[AppContextListener] DB connected: "
                         + md.getDatabaseProductName() + " "
                         + md.getDatabaseProductVersion());
-                System.out.println("[AppContextListener] File: " + DbConnection.getDbPath());
+                LOG.info("[AppContextListener] File: " + DbConnection.getDbPath());
             }
 
             long ms = System.currentTimeMillis() - start;
-            System.out.println("[AppContextListener] Startup complete in " + ms + " ms");
+            LOG.info("[AppContextListener] Startup complete in " + ms + " ms");
 
         } catch (Exception e) {
             // Secure error handling: detail sirf server log me, browser ko nahi.
-            System.err.println("[AppContextListener] DATABASE INITIALISATION FAILED");
-            e.printStackTrace();
+            LOG.severe("[AppContextListener] DATABASE INITIALISATION FAILED: " + e);
             // Re-throw karte hain taaki app "half-working" state me na chale.
             throw new IllegalStateException("Database initialisation failed - see server log", e);
         }

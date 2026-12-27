@@ -24,6 +24,10 @@ database/*.db-journal
 database/*.db-wal
 database/*.db-shm
 
+# ---- Seeded admin credentials (Stage 6) - NEVER commit ----
+# AdminSeeder writes the generated password here on first startup.
+database/admin-credentials.txt
+
 # ---- Logs ----
 logs/
 *.log

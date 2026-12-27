@@ -41,19 +41,21 @@ public class PollsServlet extends HttpServlet {
     protected void doGet(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
 
-        // AuthFilter already logged-in check kar chuka hai,
-        // phir bhi defense-in-depth: yahan bhi verify.
-        if (!SessionUtil.isLoggedIn(req)) {
+        // AuthFilter already login check kar chuka hai (user ya admin dono
+        // allowed hain), phir bhi defense-in-depth: yahan bhi verify.
+        if (!SessionUtil.isAuthenticated(req)) {
             Web.redirect(resp, req.getContextPath() + "/login?next=%2Fpolls");
             return;
         }
 
         HttpSession session = SessionUtil.peek(req);
         String username = String.valueOf(session.getAttribute(SessionUtil.KEY_USERNAME));
+        String role = String.valueOf(session.getAttribute(SessionUtil.KEY_ROLE));
 
         Map<String, String> model = Web.model(
                 "ctx",      req.getContextPath(),
                 "username", username,
+                "role",     role,
                 "csrf",     CsrfUtil.token(session),
                 "polls_html",
                     "<div class=\"msg msg-info\">No polls have been published "

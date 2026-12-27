@@ -95,6 +95,47 @@ public final class SessionUtil {
     }
 
     /**
+     * <b>Koi bhi</b> logged-in principal - user ya admin.
+     *
+     * <h2>Yeh method kyun chahiye (Stage 6 ka farq)</h2>
+     * <pre>
+     *   isLoggedIn()  = ROLE_USER  hai?     → user pages ke liye
+     *   isAdmin()     = ROLE_ADMIN hai?     → admin pages ke liye
+     *   isAuthenticated() = dono me se koi? → "login required" wale pages
+     * </pre>
+     *
+     * <p>Agar AuthFilter par <code>isLoggedIn()</code> hi rehne dete to
+     * admin <code>/polls</code>, <code>/results</code> nahi khool paata -
+     * jabki PRD chahiye ki admin results dekhe aur integrity verify kare.
+     * Isliye shared pages par <b>login</b> maangte hain, <b>role</b> nahi.
+     * Role-specific pages (admin ke) par {@link #isAdmin} lagta hai.</p>
+     */
+    public static boolean isAuthenticated(HttpServletRequest req) {
+        HttpSession s = peek(req);
+        if (s == null) {
+            return false;
+        }
+        Object role = s.getAttribute(KEY_ROLE);
+        if (ROLE_ADMIN.equals(role)) {
+            return s.getAttribute(KEY_ADMIN_ID) != null;
+        }
+        if (ROLE_USER.equals(role)) {
+            return s.getAttribute(KEY_USER_ID) != null;
+        }
+        return false;
+    }
+
+    /** @return logged-in admin ka id, warna -1 */
+    public static long adminId(HttpServletRequest req) {
+        HttpSession s = peek(req);
+        if (s == null) {
+            return -1L;
+        }
+        Object v = s.getAttribute(KEY_ADMIN_ID);
+        return (v instanceof Long l) ? l : -1L;
+    }
+
+    /**
      * Logout: session ko poori tarah uda deta hai.
      *
      * <p><b>invalidate() kyun zaroori?</b> Sirf attributes hata dena kaafi

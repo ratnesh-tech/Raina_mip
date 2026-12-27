@@ -32,10 +32,14 @@
          Secure error handling (PRD NFR): browser ko kabhi raw
          stack trace nahi dikhate - sirf friendly message.
          Detail sirf Tomcat ke log me jaati hai.
+
+         403 ke liye ALAG page hai (403.html) kyunki "galat role"
+         aur "kuch toot gaya" alag baatein hain. 403.html me koi
+         protected content nahi hota - sirf "access denied".
          ======================================================== -->
     <error-page>
         <error-code>403</error-code>
-        <location>/error.html</location>
+        <location>/403.html</location>
     </error-page>
     <error-page>
         <error-code>404</error-code>

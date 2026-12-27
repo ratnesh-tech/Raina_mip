@@ -56,8 +56,12 @@ public class LoginServlet extends HttpServlet {
     protected void doGet(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
 
-        if (SessionUtil.isLoggedIn(req)) {
-            Web.redirect(resp, req.getContextPath() + "/polls");
+        if (SessionUtil.isAuthenticated(req)) {
+            // Already logged-in - role ke hisaab se sahi page par bhejo.
+            // (Agar admin /login par aaya aur hum /polls bhej dete to wahan
+            //  se wapas /login par redirect hota - annoying loop.)
+            String home = SessionUtil.isAdmin(req) ? "/admin" : "/polls";
+            Web.redirect(resp, req.getContextPath() + home);
             return;
         }
 

@@ -47,18 +47,29 @@ public final class Web {
         resp.setHeader("Location", location);
     }
 
-    /** 403 Forbidden - unauthorized access. */
+    /**
+     * 403 Forbidden - unauthorized access (galat role).
+     *
+     * <p><b>Yahan body kyun chhoti hai:</b> web.xml me
+     * <code>403 -&gt; /403.html</code> mapped hai. Container response
+     * commit hone se pehle aapki body ko hata kar wahi page lagata hai,
+     * isliye neeche ka HTML sirf <b>fallback</b> hai (agar kabhi wo
+     * mapping hata di jaaye to user ko khali page na dikhe).</p>
+     *
+     * <p>Status + security headers hum khud set karte hain - filter ke
+     * level par bhi 403 aata hai aur headers milne chahiye.</p>
+     */
     public static void forbidden(HttpServletResponse resp) throws IOException {
         resp.setStatus(HttpServletResponse.SC_FORBIDDEN);
         resp.setContentType("text/html; charset=UTF-8");
         securityHeaders(resp);
         resp.getWriter().write(
                 "<!DOCTYPE html><html><head><meta charset=\"UTF-8\">"
-              + "<title>403 Forbidden</title>"
+              + "<title>403 Access Denied</title>"
               + "<link rel=\"stylesheet\" href=\"/secure-polling/css/style.css\">"
               + "</head><body class=\"page-error\"><main class=\"container error-box\">"
-              + "<h1>🚫 Access Denied</h1>"
-              + "<p>You don't have permission to view this page.</p>"
+              + "<h1>Access Denied</h1>"
+              + "<p>You do not have permission to view this page.</p>"
               + "<a class=\"btn btn-primary\" href=\"/secure-polling/\">Back to Home</a>"
               + "</main></body></html>");
     }

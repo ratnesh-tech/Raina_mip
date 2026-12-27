@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard — Secure Opinion Polling</title>
+    <link rel="stylesheet" href="{{ctx}}/css/style.css">
+</head>
+<body class="page-admin">
+
+<header class="site-header">
+    <div class="container header-inner">
+        <span class="brand">🛡️ Admin Console</span>
+        <nav class="top-nav">
+            <a href="{{ctx}}/polls">User View</a>
+            <span class="whoami">👤 {{username}} <span class="badge badge-role">ADMIN</span></span>
+
+            <!--
+              Logout is POST + CSRF (same reason as the user polls page):
+              a state-changing request must not be triggerable by a link
+              on somebody else's site.
+            -->
+            <form method="post" action="{{ctx}}/logout" class="inline-form">
+                <input type="hidden" name="_csrf" value="{{csrf}}">
+                <button type="submit" class="btn btn-sm btn-ghost">Log Out</button>
+            </form>
+        </nav>
+    </div>
+</header>
+
+<main class="container" style="padding:2rem 1.25rem;">
+
+    <h1>Administrator Dashboard</h1>
+
+    {{stats_html}}
+
+</main>
+
+<footer class="site-footer">
+    <div class="container">BTech CSE AIML Academic Project</div>
+</footer>
+
+</body>
+</html>

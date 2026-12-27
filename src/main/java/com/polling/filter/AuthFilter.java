@@ -34,9 +34,17 @@ import java.io.IOException;
  * poore app par lagu.
  *
  * <h2>Role-based access control</h2>
- * Yeh filter sirf <b>normal user</b> allow karta hai.
- * Admin ke liye alag {@link AdminFilter} hai (Stage 6) - dono alag-alag
- * checks hain, isliye user admin page nahi khol sakta.
+ * Yeh filter sirf <b>login</b> maangta hai - user ho ya admin, dono aage
+ * badh sakte hain (admin ko results/audit dekhne hote hain - FR-03/FR-08).
+ *
+ * Admin-only pages par alag {@link AdminFilter} chalta hai, jisme
+ * <b>ROLE_ADMIN</b> required hai. Is tarah:
+ * <pre>
+ *   /polls   → AuthFilter   (login chahiye, koi bhi role)
+ *   /admin/* → AdminFilter  (ADMIN role chahiye - normal user ko 403)
+ * </pre>
+ * Normal user admin page nahi khol sakta, aur bina login ke koi bhi
+ * nahi khol sakta.
  */
 @WebFilter(filterName = "AuthFilter", urlPatterns = {
         "/polls", "/polls/*",
@@ -58,8 +66,8 @@ public class AuthFilter implements Filter {
         HttpServletRequest  req  = (HttpServletRequest) request;
         HttpServletResponse resp = (HttpServletResponse) response;
 
-        if (SessionUtil.isLoggedIn(req)) {
-            // Logged-in hai -> aage badho (agla servlet call hoga)
+        if (SessionUtil.isAuthenticated(req)) {
+            // Logged-in hai (user ya admin) -> aage badho (agla servlet call hoga)
             chain.doFilter(request, response);
             return;
         }
