@@ -37,6 +37,8 @@ echo ============================================================
 echo  [2/5] Collecting Java source files ...
 echo ============================================================
 dir /s /b src\main\java\*.java > build\sources.txt 2>nul
+REM Default 0 - agar file hi nahi bani to matlab koi source nahi
+set "SRC_SIZE=0"
 for %%F in (build\sources.txt) do set "SRC_SIZE=%%~zF"
 if "%SRC_SIZE%"=="0" (
     echo        [SKIP] Abhi koi .java file nahi hai - Stage 4 me add hongi.
@@ -47,7 +49,12 @@ if "%SRC_SIZE%"=="0" (
     echo ============================================================
     exit /b 0
 )
-for /f %%C in ('type build\sources.txt ^| find /c /v ""') do echo        Found %%C .java files
+REM File count nikalne ka safe tareeqa.
+REM PEHLE galat tha:  for /f ... ('type f ^| find /c /v ""')  -> cmd.exe
+REM CRLF/crash (0xC0000409) deta tha kyunki andar ke quotes parse bigad dete hain.
+set /a SRC_COUNT=0
+for /f "delims=" %%L in (build\sources.txt) do set /a SRC_COUNT+=1
+echo        Found %SRC_COUNT% .java files
 
 echo ============================================================
 echo  [3/5] Compiling with javac ...
@@ -70,12 +77,26 @@ xcopy /s /e /q /y src\main\webapp\* build\war\ >nul
 copy /y "%SQLITE_JAR%" build\war\WEB-INF\lib\ >nul
 xcopy /s /e /q /y build\classes\* build\war\WEB-INF\classes\ >nul
 
-powershell -NoProfile -Command "Compress-Archive -Path 'build\war\*' -DestinationPath 'build\%WAR_NAME%.zip' -Force"
+REM .gitkeep markers sirf Git ke liye hain - WAR me nahi jaane chahiye.
+REM (Tomcat inhe extract karte waqt error deta tha.)
+del /s /q build\war\.gitkeep >nul 2>&1
+
+REM ------------------------------------------------------------
+REM  WAR banane ke liye JDK ka "jar" tool use karte hain,
+REM  PowerShell ke Compress-Archive ki BAJAYE.
+REM
+REM  KYUN? Compress-Archive ZIP entries me Windows-style
+REM  BACKSLASH lagata hai ("css\.gitkeep"). ZIP standard
+REM  FORWARD SLASH maangta hai ("css/.gitkeep"). Tomcat ko
+REM  backslash wali entry samajh nahi aati aur deployment
+REM  FileNotFoundException se fail ho jaati thi.
+REM  "jar" tool hamesha forward slash use karta hai.
+REM ------------------------------------------------------------
+jar --create --file "build\%WAR_NAME%.war" -C build\war .
 if errorlevel 1 (
     echo [BUILD FAILED] WAR packaging failed.
     exit /b 1
 )
-move /y "build\%WAR_NAME%.zip" "build\%WAR_NAME%.war" >nul
 
 echo ============================================================
 echo  [5/5] Deploying to Tomcat ...

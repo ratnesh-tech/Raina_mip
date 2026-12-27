@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  ============================================================
+  WEB-INF/web.xml  -  Deployment Descriptor
+
+  Yeh file Tomcat ko batati hai ki:
+    1. App ka naam kya hai
+    2. Kaunsi page default me khule
+    3. Error hone par kaunsi page dikhe
+    4. Servlets/filters kahan map honge (Stage 5 se)
+
+  NOTE: Servlet 6.0 (Tomcat 10+) uses the "jakarta.*" namespace,
+  NOT the old "javax.*". This is why our imports say jakarta.servlet.
+  ============================================================
+-->
+<web-app xmlns="https://jakarta.ee/xml/ns/jakartaee"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee
+                             https://jakarta.ee/xml/ns/jakartaee/web-app_6_0.xsd"
+         version="6.0">
+
+    <display-name>Secure Opinion Polling and Response Integrity Monitor</display-name>
+    <description>BTech CSE AIML academic project</description>
+
+    <!-- Default page jab user sirf context URL de -->
+    <welcome-file-list>
+        <welcome-file>index.html</welcome-file>
+    </welcome-file-list>
+
+    <!-- ========================================================
+         ERROR PAGES
+         Secure error handling (PRD NFR): browser ko kabhi raw
+         stack trace nahi dikhate - sirf friendly message.
+         Detail sirf Tomcat ke log me jaati hai.
+         ======================================================== -->
+    <error-page>
+        <error-code>403</error-code>
+        <location>/error.html</location>
+    </error-page>
+    <error-page>
+        <error-code>404</error-code>
+        <location>/error.html</location>
+    </error-page>
+    <error-page>
+        <error-code>500</error-code>
+        <location>/error.html</location>
+    </error-page>
+
+    <!--
+      Listener aur filters hum @WebListener / @WebFilter annotations se
+      register karte hain (Stage 4, 5, 6). web.xml me manually likhne ki
+      zaroorat nahi hoti - dono tareeqe valid hain.
+
+      metadata-complete = false (default) -> annotations ON rehti hain.
+    -->
+</web-app>

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Something went wrong</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="page-error">
+
+<main class="container error-box">
+    <h1>⚠️ Oops — something went wrong</h1>
+    <p>
+        The request could not be completed. Please go back and try again.
+    </p>
+    <!--
+      Secure error handling (PRD NFR):
+      Yahan kabhi stack trace, SQL query ya file path NAHI likhte.
+      Woh detail sirf Tomcat ke log me hoti hai:
+      tools/apache-tomcat-10.1.63/logs/catalina.<date>.log
+    -->
+    <p class="error-code">If the problem continues, check the server log at
+       <code>tools/apache-tomcat-10.1.63/logs/</code>.</p>
+    <a class="btn btn-primary" href="./">Back to Home</a>
+</main>
+
+</body>
+</html>

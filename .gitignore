@@ -15,6 +15,8 @@ tools/
 
 # ---- Downloaded libraries (setup.bat se dobara aa jaate hain) ----
 lib/*.jar
+# Native DLL jo build ke waqt JAR se nikala jaata hai (SAC diagnostics)
+lib/native/
 
 # ---- Database file (real user data + runtime file) ----
 database/*.db
