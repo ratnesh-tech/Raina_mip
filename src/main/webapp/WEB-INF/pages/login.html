@@ -1,0 +1,80 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login â€” Secure Opinion Polling</title>
+    <link rel="stylesheet" href="{{ctx}}/css/style.css">
+</head>
+<body class="page-landing" style="background:#1e293b;">
+
+<header class="site-header">
+    <div class="container header-inner">
+        <span class="brand">ðŸ—³ï¸ Secure Opinion Polling</span>
+        <nav class="top-nav">
+            <a href="{{ctx}}/">Home</a>
+            <a href="{{ctx}}/register">Register</a>
+            <a href="{{ctx}}/admin/login">Admin</a>
+        </nav>
+    </div>
+</header>
+
+<main class="container" style="padding:2.5rem 1.25rem;">
+
+    <!--
+      This file lives in WEB-INF/pages/ so it is NOT served directly.
+      LoginServlet reads it and replaces {{...}} placeholders.
+    -->
+    <div class="form-card">
+        <h1 style="font-size:1.5rem;">Welcome back</h1>
+        <p class="hint" style="margin-bottom:1.25rem;">
+            Log in to view active polls and submit your responses.
+        </p>
+
+        {{errors_html}}
+
+        <form method="post" action="{{ctx}}/login" autocomplete="off" novalidate>
+            <!-- CSRF token -->
+            <input type="hidden" name="_csrf" value="{{csrf}}">
+
+            <!--
+              "next" = login ke baad kahan jana hai. AuthFilter ise bhejta hai.
+              Hidden field isliye kyunki form GET se nahi POST se submit hota
+              hai - query string apne aap carry nahi hoti.
+              Server dobara ise sanitizeNext() se guzarta hai (open-redirect
+              attack rokne ke liye), isliye user ise badal bhi le to safe hai.
+            -->
+            <input type="hidden" name="next" value="{{next}}">
+
+            <div class="form-group">
+                <label for="username">Email or Username</label>
+                <input type="text" id="username" name="username"
+                       value="{{username}}"
+                       placeholder="you@example.com"
+                       maxlength="100" required autofocus>
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password"
+                       maxlength="128" required>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width:100%;">
+                Log In
+            </button>
+        </form>
+
+        <p class="hint" style="text-align:center;margin-top:1rem;">
+            New here? <a href="{{ctx}}/register">Create an account</a>
+        </p>
+    </div>
+
+</main>
+
+<footer class="site-footer">
+    <div class="container">BTech CSE AIML Academic Project</div>
+</footer>
+
+</body>
+</html>

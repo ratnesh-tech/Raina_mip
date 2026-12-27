@@ -1,0 +1,112 @@
+package com.polling.util;
+
+import jakarta.servlet.http.HttpServletResponse;
+
+import java.io.IOException;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * Servlet responses bhejne ki common helper methods.
+ *
+ * <h2>Kyun?</h2>
+ * Har servlet me <code>resp.setContentType("text/html; charset=UTF-8")</code>
+ * aur <code>resp.getWriter()</code> likhna boring aur error-prone hai.
+ * Ek jagah likho, har jagah use karo.
+ */
+public final class Web {
+
+    private Web() {
+    }
+
+    /**
+     * HTML response bhejta hai.
+     *
+     * <p><b>Security headers</b> (PRD NFR): browser ko extra protection
+     * dete hain bina frontend badle.</p>
+     */
+    public static void html(HttpServletResponse resp, String body) throws IOException {
+        resp.setStatus(HttpServletResponse.SC_OK);
+        resp.setContentType("text/html; charset=UTF-8");
+        resp.setCharacterEncoding("UTF-8");
+        securityHeaders(resp);
+        resp.getWriter().write(body);
+    }
+
+    /**
+     * 302 redirect - "kaam ho gaya, ab yahan jao".
+     *
+     * <p><b>PRG pattern (Post/Redirect/Get):</b> Form submit hone ke baad
+     * redirect karna <i>zaroori</i> hai. Warna browser ka back button
+     * form ko dobara submit kar dega (duplicate vote!).</p>
+     */
+    public static void redirect(HttpServletResponse resp, String location)
+            throws IOException {
+        securityHeaders(resp);
+        resp.setStatus(HttpServletResponse.SC_FOUND);
+        resp.setHeader("Location", location);
+    }
+
+    /** 403 Forbidden - unauthorized access. */
+    public static void forbidden(HttpServletResponse resp) throws IOException {
+        resp.setStatus(HttpServletResponse.SC_FORBIDDEN);
+        resp.setContentType("text/html; charset=UTF-8");
+        securityHeaders(resp);
+        resp.getWriter().write(
+                "<!DOCTYPE html><html><head><meta charset=\"UTF-8\">"
+              + "<title>403 Forbidden</title>"
+              + "<link rel=\"stylesheet\" href=\"/secure-polling/css/style.css\">"
+              + "</head><body class=\"page-error\"><main class=\"container error-box\">"
+              + "<h1>🚫 Access Denied</h1>"
+              + "<p>You don't have permission to view this page.</p>"
+              + "<a class=\"btn btn-primary\" href=\"/secure-polling/\">Back to Home</a>"
+              + "</main></body></html>");
+    }
+
+    /** 400 Bad Request - galat input (server ko pata hai kya bigda). */
+    public static void badRequest(HttpServletResponse resp, String message)
+            throws IOException {
+        resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+        resp.setContentType("text/html; charset=UTF-8");
+        securityHeaders(resp);
+        resp.getWriter().write(
+                "<!DOCTYPE html><html><head><meta charset=\"UTF-8\"><title>400</title>"
+              + "<link rel=\"stylesheet\" href=\"/secure-polling/css/style.css\">"
+              + "</head><body class=\"page-error\"><main class=\"container error-box\">"
+              + "<h1>⚠️ Bad Request</h1><p>"
+              + Escaper.html(message)
+              + "</p><a class=\"btn btn-primary\" href=\"/secure-polling/\">Home</a>"
+              + "</main></body></html>");
+    }
+
+    /**
+     * Browser ko extra security dene wale headers.
+     *
+     * <ul>
+     *   <li><code>X-Content-Type-Options: nosniff</code> - browser MIME
+     *       guess na kare (image ko script execute na kare)</li>
+     *   <li><code>X-Frame-Options: DENY</code> - aapki page kisi aur ke
+     *       iframe me na aaye (clickjacking)</li>
+     *   <li><code>Referrer-Policy</code> - URL leak na ho</li>
+     *   <li><code>Content-Security-Policy</code> - inline script block,
+     *       sabse strong XSS defence</li>
+     * </ul>
+     */
+    public static void securityHeaders(HttpServletResponse resp) {
+        resp.setHeader("X-Content-Type-Options", "nosniff");
+        resp.setHeader("X-Frame-Options", "DENY");
+        resp.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+        resp.setHeader("Content-Security-Policy",
+                "default-src 'self'; img-src 'self' data:; "
+              + "style-src 'self' 'unsafe-inline'; script-src 'self'");
+    }
+
+    /** Model map banane ka chhota helper - readable code ke liye. */
+    public static Map<String, String> model(Object... kv) {
+        Map<String, String> m = new LinkedHashMap<>();
+        for (int i = 0; i + 1 < kv.length; i += 2) {
+            m.put(String.valueOf(kv[i]), kv[i + 1] == null ? "" : String.valueOf(kv[i + 1]));
+        }
+        return m;
+    }
+}
