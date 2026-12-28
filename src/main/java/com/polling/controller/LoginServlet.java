@@ -1,6 +1,7 @@
 package com.polling.controller;
 
 import com.polling.model.User;
+import com.polling.service.AuditService;
 import com.polling.service.AuthService;
 import com.polling.util.CsrfUtil;
 import com.polling.util.SessionUtil;
@@ -45,10 +46,12 @@ public class LoginServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
 
     private transient AuthService authService;
+    private transient AuditService auditService;
 
     @Override
     public void init() {
         authService = new AuthService();
+        auditService = new AuditService();
     }
 
     /** GET = login form (registered=1 ho to success message dikhao). */
@@ -121,8 +124,11 @@ public class LoginServlet extends HttpServlet {
             User user = authService.login(identifier, password);
 
             if (user == null) {
-                // Failed login - Stage 11 me isme audit log banega,
-                // Stage 12 me repeated failures suspicious activity banenge.
+                // FR-08: "Failed ... login attempts." Actor NULL hai kyunki
+                // hum nahi jaante kisne try kiya. Stage 12 yahan se
+                // repeated-failure detection karega.
+                auditService.userLoginFailed(identifier, req.getRemoteAddr());
+
                 renderForm(req, resp, identifier, next,
                         "<div class=\"msg msg-error\">Invalid credentials. "
                       + "Please try again.</div>");
@@ -136,6 +142,11 @@ public class LoginServlet extends HttpServlet {
             }
             HttpSession fresh = SessionUtil.session(req);   // naya banao
             SessionUtil.storeUser(fresh, user);             // data daalo
+
+            // FR-08: "Successful ... login attempts." Session ban chuka
+            // hai aur user id available hai - abhi likho, warna
+            // redirect ke baad yeh request khatam ho jaati.
+            auditService.userLogin(user.getId(), req.getRemoteAddr());
 
             // AuthFilter ne jo bheja tha wahi page (warna /polls)
             Web.redirect(resp, req.getContextPath() + next);

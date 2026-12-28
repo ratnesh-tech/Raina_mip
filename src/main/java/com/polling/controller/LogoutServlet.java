@@ -1,5 +1,6 @@
 package com.polling.controller;
 
+import com.polling.service.AuditService;
 import com.polling.util.CsrfUtil;
 import com.polling.util.SessionUtil;
 import com.polling.util.Web;
@@ -27,6 +28,13 @@ public class LogoutServlet extends HttpServlet {
 
     private static final long serialVersionUID = 1L;
 
+    private transient AuditService auditService;
+
+    @Override
+    public void init() {
+        auditService = new AuditService();
+    }
+
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
@@ -37,6 +45,15 @@ public class LogoutServlet extends HttpServlet {
         if (s != null && token != null && !CsrfUtil.isValid(s, token)) {
             Web.badRequest(resp, "Invalid request. Please try again.");
             return;
+        }
+
+        // FR-08: "LOGOUT" likhne ke liye user id CHAHIYE, aur
+        // SessionUtil.logout() session ko poori tarah destroy kar deta
+        // hai. Isliye id pehle nikaalo - ulta karte to hamesha actor
+        // null chala jaata.
+        if (SessionUtil.isLoggedIn(req)) {
+            auditService.userLogout(SessionUtil.userId(req),
+                    req.getRemoteAddr());
         }
 
         // Session ka saara data + session id hi khatam

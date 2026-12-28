@@ -18,12 +18,16 @@ import com.polling.util.Escaper;
  * ban jaata hai. Isliye details hamesha <b>plain text</b> rakhte hain aur
  * rendering par escape karte hain ({@link Escaper#html}).
  *
- * <h2>Stage 11 me kya badlega</h2>
- * Abhi keval <b>admin</b> activities jaati hain (poll + admin login) -
- * yahi FR-03 ki demand hai. Stage 11 me user-side events
- * (<code>USER_REGISTER</code>, <code>LOGIN_SUCCESS</code>,
- * <code>LOGOUT</code>, <code>VOTE_SUBMITTED</code>) bhi isise honge,
- * aur admin dashboard par audit log ki <b>list</b> banegi.
+ * <h2>Stage 11 me kya badla</h2>
+ * Abhi <b>sab</b> important events jaate hain - admin ke saath saath
+ * user-side bhi: <code>USER_REGISTER</code>, <code>LOGIN_SUCCESS</code>,
+ * <code>LOGIN_FAILED</code>, <code>LOGOUT</code>,
+ * <code>VOTE_SUBMITTED</code>. Yeh FR-08 ki poori list hai.
+ *
+ * <p>Ab tak <i>record</i> hota hai; <b>list dikhana</b> (admin
+ * dashboard par audit tail) Stage 14 ka kaam hai - wahan bhi rendering
+ * par escape hi hoga, kyunki details me user input hai
+ * (<code>identifier=...</code>).</p>
  */
 public class AuditService {
 
@@ -68,13 +72,61 @@ public class AuditService {
                 "admin", null, "username=" + clean(username), ip);
     }
 
-    /* ---- Normal user actor ke liye (Stage 11 me use hoga) ---- */
+    /* ---- Normal user actor ke liye (Stage 11) ---- */
 
     /** Normal user ne kuch kiya. */
     public void userAction(long userId, String action, String entityType,
                            Long entityId, String details, String ip) {
         auditDao.insert(userId, null, action, entityType, entityId,
                 clean(details), ip);
+    }
+
+    /**
+     * FR-08: "User registration."
+     *
+     * <p>Yahan actor <b>pata hai</b> - account ban gaya, uski id hai.
+     * Isliye actor_user_id aur entity_id dono wahi id: entry ye batati
+     * hai ki <i>is</i> account ne registration ki.</p>
+     */
+    public void userRegistered(long userId, String ip) {
+        userAction(userId, AuditDao.ACTION_USER_REGISTER, "user", userId,
+                "account created", ip);
+    }
+
+    /** FR-08: "Successful ... login attempts." */
+    public void userLogin(long userId, String ip) {
+        userAction(userId, AuditDao.ACTION_LOGIN_SUCCESS, "user", userId,
+                "login succeeded", ip);
+    }
+
+    /**
+     * FR-08: "Duplicate submission attempts" jaisi cheezein chhodkar
+     * yahan - logout ek <b>normal</b> event hai, fraud nahi.
+     *
+     * <p>CALL SE PEHLE invoke karna zaroori hai: session ka user id
+     * chahiye, aur {@link com.polling.util.SessionUtil#logout} session
+     * ko poori tarah destroy kar deta hai.</p>
+     */
+    public void userLogout(long userId, String ip) {
+        userAction(userId, AuditDao.ACTION_LOGOUT, "user", userId,
+                "logout", ip);
+    }
+
+    /**
+     * FR-08: "Failed login attempts."
+     *
+     * <p><b>Actor NULL hai</b>, jaan boojh kar. Hum nahi jaante ki
+     * galat password dene wala asli user tha ya koi aur - aur kisi aur
+     * ki id yahan laga dena galat hoga (woh aadmi kuch kar hi nahi
+     * raha tha). Sirf <i>koshish</i> ka record rakha jaata hai, aur wahi
+     * Stage 12 repeated-failure detection ka input hoga.</p>
+     *
+     * <p>Password kabhi log me nahi jaata - sirf identifier jo user ne
+     * type kiya.</p>
+     */
+    public void userLoginFailed(String identifier, String ip) {
+        auditDao.insert(null, null, AuditDao.ACTION_LOGIN_FAILED,
+                "user", null, "identifier=" + clean(identifier), ip);
     }
 
     /* ---- Poll-specific helpers (Stage 7) ---- */

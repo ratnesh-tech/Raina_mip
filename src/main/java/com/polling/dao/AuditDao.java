@@ -34,6 +34,13 @@ public class AuditDao {
     /** Actions ke naam - string literals phailne nahi chahiye. */
     public static final String ACTION_ADMIN_LOGIN       = "ADMIN_LOGIN";
     public static final String ACTION_ADMIN_LOGIN_FAIL  = "ADMIN_LOGIN_FAILED";
+
+    // FR-08 user-side events. Names match TC-15's expected action list
+    // exactly - the test asserts on these strings in this order.
+    public static final String ACTION_USER_REGISTER     = "USER_REGISTER";
+    public static final String ACTION_LOGIN_SUCCESS     = "LOGIN_SUCCESS";
+    public static final String ACTION_LOGIN_FAILED      = "LOGIN_FAILED";
+    public static final String ACTION_LOGOUT            = "LOGOUT";
     public static final String ACTION_POLL_CREATED      = "POLL_CREATED";
     public static final String ACTION_POLL_UPDATED      = "POLL_UPDATED";
     public static final String ACTION_POLL_ACTIVATED    = "POLL_ACTIVATED";

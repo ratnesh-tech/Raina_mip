@@ -2,6 +2,7 @@ package com.polling.controller;
 
 import com.polling.dao.UserDao;
 import com.polling.model.User;
+import com.polling.service.AuditService;
 import com.polling.service.AuthService;
 import com.polling.util.CsrfUtil;
 import com.polling.util.Escaper;
@@ -42,11 +43,13 @@ public class RegisterServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
 
     private transient AuthService authService;
+    private transient AuditService auditService;
 
     /** Tomcat servlet banate hi ek baar call karta hai. */
     @Override
     public void init() {
         authService = new AuthService();
+        auditService = new AuditService();
     }
 
     /** GET = registration form dikhana. */
@@ -108,6 +111,11 @@ public class RegisterServlet extends HttpServlet {
             // Success! Ab login page par message ke saath bhejo.
             // (Post/Redirect/Get - back button se form dobara submit nahi hoga)
             if (user != null && user.getId() > 0) {
+                // FR-08: "User registration." Actor yahan milta hai - naya
+                // user id hi hai. Yeh entry audit log ki PEHLI line hoti
+                // hai, isliye iske bina baaki chain ka order hi toot jaata.
+                auditService.userRegistered(user.getId(), req.getRemoteAddr());
+
                 Web.redirect(resp, req.getContextPath() + "/login?registered=1");
                 return;
             }
