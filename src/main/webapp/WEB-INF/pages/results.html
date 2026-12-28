@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Poll Results — Secure Opinion Polling</title>
+    <link rel="stylesheet" href="{{ctx}}/css/style.css">
+</head>
+<body class="page-admin">
+
+<header class="site-header">
+    <div class="container header-inner">
+        <span class="brand">📊 Poll Results</span>
+        <nav class="top-nav">
+            <a href="{{ctx}}/polls">Polls</a>
+            <a href="{{ctx}}/results">Results</a>
+            <span class="whoami">👤 {{username}} <span class="badge badge-role">{{role}}</span></span>
+
+            <!--
+              Logout is POST + CSRF (same reason as on the polls page):
+              a state-changing request must not be triggerable by a link
+              on somebody else's site.
+            -->
+            <form method="post" action="{{ctx}}/logout" class="inline-form">
+                <input type="hidden" name="_csrf" value="{{csrf}}">
+                <button type="submit" class="btn btn-sm btn-ghost">Log Out</button>
+            </form>
+        </nav>
+    </div>
+</header>
+
+<main class="container" style="padding:2rem 1.25rem;">
+
+    <!--
+      {{heading_html}} is either a constant ("Poll Results") or an
+      Escaper.html()-escaped poll title - never raw user input.
+    -->
+    <h1>{{heading_html}}</h1>
+
+    <!--
+      {{content_html}} is built in ResultsServlet: the published-poll
+      list, or one poll's bars and percentages. Titles, descriptions and
+      option texts all pass through Escaper before reaching this file
+      (stored XSS defence); percentages are our own formatted numbers.
+    -->
+    {{content_html}}
+
+</main>
+
+<footer class="site-footer">
+    <div class="container">BTech CSE AIML Academic Project</div>
+</footer>
+
+</body>
+</html>
