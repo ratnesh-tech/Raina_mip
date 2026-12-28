@@ -126,7 +126,45 @@ public class AuditService {
      */
     public void userLoginFailed(String identifier, String ip) {
         auditDao.insert(null, null, AuditDao.ACTION_LOGIN_FAILED,
-                "user", null, "identifier=" + clean(identifier), ip);
+                "user", null, loginFailedDetails(identifier), ip);
+    }
+
+    /**
+     * LOGIN_FAILED ki details string - <b>audit aur detection dono</b>
+     * isi ko banate hain.
+     *
+     * <p>Yeh function isliye public hai: Stage 12 ka
+     * repeated-failure counter isi details ko exact-match karta hai.
+     * Agar dono taraf string alag-alag banati (format, trim, truncation
+     * ka farq) to count hamesha 0 aata aur kabhi flag hi nahi banta.</p>
+     */
+    public static String loginFailedDetails(String identifier) {
+        return "identifier=" + clean(identifier);
+    }
+
+    /**
+     * Pichhle N minute me is identifier par kitni failed login huiin
+     * (Stage 12 repeated-failure detection ka counter).
+     *
+     * @param details {@link #loginFailedDetails} se bani exact string
+     */
+    public int countRecentFailedLogins(String details, int windowMinutes) {
+        return auditDao.countByActionAndDetailsSince(
+                AuditDao.ACTION_LOGIN_FAILED, details, windowMinutes);
+    }
+
+    /**
+     * <b>System</b> ne kuch detect/record kiya - koi user ya admin
+     * actor nahi (FR-08: "Suspicious activity detection").
+     *
+     * <p>Actor NULL kyun: jo bhi cheez flag hui, usne ki nahi - system
+     * ne pakda. Jhoothi identity dena (jaise "jo user 403 par aaya")
+     * audit ko galat banata. Details me wahi identity hai.</p>
+     */
+    public void systemAction(String action, String entityType, Long entityId,
+                             String details, String ip) {
+        auditDao.insert(null, null, action, entityType, entityId,
+                clean(details), ip);
     }
 
     /* ---- Poll-specific helpers (Stage 7) ---- */

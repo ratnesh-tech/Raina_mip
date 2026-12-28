@@ -59,6 +59,12 @@ public class AuditDao {
     public static final String ACTION_INTEGRITY_VERIFIED   = "INTEGRITY_VERIFIED";
     public static final String ACTION_INTEGRITY_FAILED     = "INTEGRITY_FAILED";
 
+    // FR-08: "Suspicious activity detection" - jab FR-09 ki koi row
+    // suspicious_activities me likhi jaati hai, uska audit twin yeh
+    // hota hai. Actor hamesha NULL: system ne detect kiya, kisi
+    // user/admin ne nahi (wahi LOGIN_FAILED ka pattern hai).
+    public static final String ACTION_SUSPICIOUS_DETECTED   = "SUSPICIOUS_DETECTED";
+
     /**
      * Ek audit entry likhta hai.
      *
@@ -113,6 +119,41 @@ public class AuditDao {
             // Audit failure business ko nahi rokna. Sirf log me daalo.
             System.err.println("[AuditDao] FAILED to write audit log for action="
                     + action + ": " + e.getMessage());
+        }
+    }
+
+    /**
+     * Kitni baar koi action <b>exact</b> details ke saath hua, pichhle
+     * N minute me (FR-09 repeated-failure detection).
+     *
+     * <p><code>details = ?</code> exact match hai, LIKE nahi - kyun ki
+     * user-controlled identifier me <code>%</code>/<code>_</code> ho
+     * sakte hain aur woh yahan wildcard ban jaate. Details string ko
+     * {@link com.polling.service.AuditService#loginFailedDetails}
+     * banata hai, aur detection usi function se banata hai - dono
+     * taraf format kabhi nahi bikhta.</p>
+     *
+     * @param windowMinutes pichhle kitne minute count karne hain
+     * @return matching rows ki sankhya (error par 0 - detection kam
+     *         karegi, galat flag nahi)
+     */
+    public int countByActionAndDetailsSince(String action, String details,
+                                            int windowMinutes) {
+        final String sql = "SELECT COUNT(*) FROM audit_logs "
+                + "WHERE action = ? AND details = ? "
+                + "AND created_at >= datetime('now', ?)";
+        try (Connection conn = DbConnection.get();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, action);
+            ps.setString(2, details);
+            ps.setString(3, "-" + windowMinutes + " minutes");
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 0;
+            }
+        } catch (SQLException e) {
+            System.err.println("[AuditDao] FAILED to count action=" + action
+                    + ": " + e.getMessage());
+            return 0;
         }
     }
 

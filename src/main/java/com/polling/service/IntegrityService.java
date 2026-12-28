@@ -63,9 +63,10 @@ public class IntegrityService {
     private static final int HASH_PREVIEW = 12;
 
     private final ResponseDao responseDao;
-    private final SuspiciousActivityDao suspiciousDao;
     private final AuditDao auditDao;
     private final AuditService auditService;
+    /** Flag ka ek hi rasta + uska SUSPICIOUS_DETECTED audit twin. */
+    private final SuspiciousService suspiciousService;
 
     public IntegrityService() {
         this(new ResponseDao(), new SuspiciousActivityDao(),
@@ -76,9 +77,10 @@ public class IntegrityService {
                             SuspiciousActivityDao suspiciousDao,
                             AuditDao auditDao, AuditService auditService) {
         this.responseDao = responseDao;
-        this.suspiciousDao = suspiciousDao;
         this.auditDao = auditDao;
         this.auditService = auditService;
+        this.suspiciousService = new SuspiciousService(suspiciousDao,
+                auditService);
     }
 
     /* ==========================================================
@@ -163,21 +165,17 @@ public class IntegrityService {
      * badli nahi, sirf detect ki.</p>
      */
     private void flagMismatch(Response r, String calculated, String ip) {
-        SuspiciousActivity a = new SuspiciousActivity(
-                SuspiciousActivity.TYPE_INTEGRITY_MISMATCH,
+        // SuspiciousService ke through: fail-silent + kaam ka
+        // SUSPICIOUS_DETECTED audit twin (FR-08) dono milte hain, aur
+        // har call site ko yaad nahi rakhna padta ki kya karna hai.
+        suspiciousService.flag(SuspiciousActivity.TYPE_INTEGRITY_MISMATCH,
                 "responseId=" + r.getId()
                         + " pollId=" + r.getPollId()
                         + " userId=" + r.getUserId()
                         + " stored=" + preview(r.getResponseHash())
                         + " calculated=" + preview(calculated)
                         + " (detected by integrity verification)",
-                SuspiciousActivity.SEV_HIGH,
-                ip);
-        long id = suspiciousDao.insert(a);
-        if (id > 0) {
-            LOG.warning("HIGH integrity mismatch flagged for response "
-                    + r.getId());
-        }
+                SuspiciousActivity.SEV_HIGH, ip, null);
     }
 
     private static String preview(String hash) {

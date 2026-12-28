@@ -206,21 +206,26 @@ $code403b = [string](curl.exe -s -o NUL -b $jarU2 -c $jarU2 -w '%{http_code}' "$
 Check "normal user GET /admin -> 403" ($code403b -eq '403') "got=$code403b"
 
 # ---------------------------------------------------------------
-# TC-16 part 3 (deferred to Stage 12)
+# TC-16 part 3 - flag raised since Stage 12 (FR-09)
 # ---------------------------------------------------------------
 Write-Host "`n=== TC-16 part 3: suspicious_activities flag ===" -ForegroundColor Cyan
 $sql = "SELECT COUNT(*) FROM suspicious_activities WHERE activity_type='UNAUTHORIZED_ADMIN_ACCESS'"
-$q = [string](java --class-path (Join-Path $root 'lib\sqlite-jdbc-3.55.0.0.jar') `
-        (Join-Path $root 'tests\QueryProbe.java') $sql 2>&1)
+# Do NOT wrap the probe output in [string] - that joins the lines with
+# spaces ("COLS=... 7 ROWS=1") and the int cast then fails silently,
+# leaving 0. Iterate the raw line array instead.
+$probeOut = & java --class-path (Join-Path $root 'lib\sqlite-jdbc-3.55.0.0.jar') `
+        (Join-Path $root 'tests\QueryProbe.java') $sql 2>&1
 # QueryProbe prints: COLS=... / <value> / ROWS=n. ROWS is the number of
 # RESULT rows (always 1 for COUNT), so take the value line instead.
-$dataLines = @($q -split "`r?`n") | Where-Object {
+$dataLines = @($probeOut | ForEach-Object { [string]$_ } | Where-Object {
     $_ -and $_ -notlike 'COLS=*' -and $_ -notlike 'ROWS=*'
-}
+})
 $flagCount = 0
 if ($dataLines.Count -gt 0) { $flagCount = [int]$dataLines[0] }
-Write-Host "  INFO  UNAUTHORIZED_ADMIN_ACCESS rows = $flagCount  (flag raised in Stage 12)" `
-    -ForegroundColor DarkGray
+# The two 403s above must each have left a row behind (AdminFilter flags
+# since Stage 12).
+Check "UNAUTHORIZED_ADMIN_ACCESS flag raised (TC-16 part 3)" `
+    ($flagCount -ge 1) "rows=$flagCount"
 
 # ---------------------------------------------------------------
 # Admin logout

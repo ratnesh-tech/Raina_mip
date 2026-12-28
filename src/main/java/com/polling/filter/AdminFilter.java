@@ -1,5 +1,6 @@
 package com.polling.filter;
 
+import com.polling.service.SuspiciousService;
 import com.polling.util.Escaper;
 import com.polling.util.SessionUtil;
 import com.polling.util.Web;
@@ -33,7 +34,10 @@ import java.io.IOException;
  *   <li><b>Normal user logged-in hai</b> → <b>403 Forbidden</b>.
  *       Yahi FR-02 ka last bullet hai:
  *       <i>"Prevent users from accessing administrator pages."</i>
- *       Redirect nahi, seedha 403 - galat role ka user wapas bhi na aaye.</li>
+ *       Redirect nahi, seedha 403 - galat role ka user wapas bhi na
+ *       aaye. Saath hi <b>FR-09</b> ka
+ *       <code>UNAUTHORIZED_ADMIN_ACCESS</code> flag bhi jaata hai
+ *       (Stage 12) - TC-16 part 3 isi ko maangta hai.</li>
  *   <li><b>Admin logged-in hai</b> → aage badho.</li>
  * </ol>
  *
@@ -50,8 +54,11 @@ import java.io.IOException;
 @WebFilter(filterName = "AdminFilter", urlPatterns = {"/admin/*"})
 public class AdminFilter implements Filter {
 
+    private transient SuspiciousService suspiciousService;
+
     @Override
     public void init(FilterConfig filterConfig) {
+        suspiciousService = new SuspiciousService();
         System.out.println("[AdminFilter] registered");
     }
 
@@ -76,9 +83,13 @@ public class AdminFilter implements Filter {
             return;
         }
 
-        // 3. Normal user logged-in hai -> 403 (role hi galat hai).
+        // 3. Normal user logged-in hai -> 403 (role hi galat hai) +
+        //    FR-09 flag. Response PEHLE jaata hai - logging kabhi
+        //    403 ko delay ya fail nahi kar sakti (suspiciousService
+        //    khud fail-silent hai, phir bhi order mehfooz).
         if (SessionUtil.isAuthenticated(req)) {
             Web.forbidden(resp);
+            flagUnauthorizedAdmin(req, path);
             return;
         }
 
@@ -103,5 +114,25 @@ public class AdminFilter implements Filter {
               + "<p><a class=\"btn btn-primary\" href=\""
               + Escaper.attr(target) + "\">Go to Admin Login</a></p>"
               + "</main></body></html>");
+    }
+
+    /**
+     * FR-09 / TC-16 part 3: normal user ke /admin/* probe par
+     * <code>UNAUTHORIZED_ADMIN_ACCESS</code> row.
+     *
+     * <p>Sirf logged-in normal user par - anonymous to 302 hota hai
+     * aur woh normal hai (upar comment). Yeh method kabhi exception
+     * aage nahi badhta: 403 pehle hi chala gaya, ab sirf audit ho
+     * raha hai.</p>
+     */
+    private void flagUnauthorizedAdmin(HttpServletRequest req, String path) {
+        try {
+            suspiciousService.checkUnauthorizedAdmin(
+                    SessionUtil.userId(req), path, req.getRemoteAddr());
+        } catch (Exception e) {
+            // 403 already sent. Yahan failure sirf ek missing row hai.
+            System.err.println("[AdminFilter] unauthorized-access flag failed: "
+                    + e.getMessage());
+        }
     }
 }

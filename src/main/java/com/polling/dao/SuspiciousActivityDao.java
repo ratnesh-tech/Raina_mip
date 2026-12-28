@@ -105,4 +105,42 @@ public class SuspiciousActivityDao {
             return -1;
         }
     }
+
+    /**
+     * Window ke andar kitni rows hain jinka description kisi prefix se
+     * shuru hoti hai (FR-09: ek identifier par ek window me EK hi
+     * flag).
+     *
+     * <p><b>Ek flag per window per identifier</b> - warna attacker
+     * threshold ke baad har attempt par table bhar deta. Prefix match
+     * <code>LIKE</code> ki jagah <code>substr(...) = ?</code> hai,
+     * kyunki identifier user-controlled hai aur usme <code>%</code> se
+     * wildcard injection ho jaati.</p>
+     *
+     * @param descriptionPrefix description ka woh hissa jo fix hai
+     *        (jaise <code>identifier=alice</code>)
+     * @param windowMinutes      pichhle kitne minute me
+     */
+    public int countRecentByTypeAndPrefix(String activityType,
+                                          String descriptionPrefix,
+                                          int windowMinutes) {
+        final String sql = "SELECT COUNT(*) FROM suspicious_activities "
+                + "WHERE activity_type = ? "
+                + "AND substr(description, 1, length(?)) = ? "
+                + "AND created_at >= datetime('now', ?)";
+        try (Connection conn = DbConnection.get();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, activityType);
+            ps.setString(2, descriptionPrefix);
+            ps.setString(3, descriptionPrefix);
+            ps.setString(4, "-" + windowMinutes + " minutes");
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 0;
+            }
+        } catch (SQLException e) {
+            LOG.log(Level.WARNING, "COUNT(prefix) failed for " + activityType,
+                    e);
+            return 0;
+        }
+    }
 }

@@ -45,6 +45,17 @@ public class SuspiciousActivity {
      * {@link #SEV_HIGH} hoti hai.</p>
      */
     public static final String TYPE_INTEGRITY_MISMATCH   = "INTEGRITY_MISMATCH";
+    /**
+     * Ek identifier par window ke andar N failed login (FR-09:
+     * "Repeated failed login attempts").
+     *
+     * <p><b>Threshold tak kuch nahi hota</b> - ek-do failed login to
+     * normal bhoolne wala bhi karta hai. Sirf <i>repeated</i> pattern
+     * flag hota hai (PRD: "avoid automatically treating every unusual
+     * activity as fraud"). Threshold/window
+     * {@link com.polling.util.DetectionRules} se aate hain.</p>
+     */
+    public static final String TYPE_REPEATED_FAILED_LOGIN = "REPEATED_FAILED_LOGIN";
 
     public static final String SEV_LOW    = "LOW";
     public static final String SEV_MEDIUM = "MEDIUM";

@@ -3,6 +3,7 @@ package com.polling.controller;
 import com.polling.model.User;
 import com.polling.service.AuditService;
 import com.polling.service.AuthService;
+import com.polling.service.SuspiciousService;
 import com.polling.util.CsrfUtil;
 import com.polling.util.SessionUtil;
 import com.polling.util.Template;
@@ -47,11 +48,13 @@ public class LoginServlet extends HttpServlet {
 
     private transient AuthService authService;
     private transient AuditService auditService;
+    private transient SuspiciousService suspiciousService;
 
     @Override
     public void init() {
         authService = new AuthService();
         auditService = new AuditService();
+        suspiciousService = new SuspiciousService();
     }
 
     /** GET = login form (registered=1 ho to success message dikhao). */
@@ -125,9 +128,15 @@ public class LoginServlet extends HttpServlet {
 
             if (user == null) {
                 // FR-08: "Failed ... login attempts." Actor NULL hai kyunki
-                // hum nahi jaante kisne try kiya. Stage 12 yahan se
-                // repeated-failure detection karega.
+                // hum nahi jaante kisne try kiya.
                 auditService.userLoginFailed(identifier, req.getRemoteAddr());
+
+                // FR-09: "Repeated failed login attempts." AUDIT PEHLE,
+                // detection baad me - warna count me yeh attempt aata
+                // hi nahi aur flag ek attempt late banta. Threshold tak
+                // yeh kuch nahi karta (ek-do miss normal hai).
+                suspiciousService.checkRepeatedFailedLogins(identifier,
+                        req.getRemoteAddr());
 
                 renderForm(req, resp, identifier, next,
                         "<div class=\"msg msg-error\">Invalid credentials. "

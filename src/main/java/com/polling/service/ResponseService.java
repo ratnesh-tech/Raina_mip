@@ -62,8 +62,9 @@ public class ResponseService {
 
     private final PollDao pollDao;
     private final ResponseDao responseDao;
-    private final SuspiciousActivityDao suspiciousDao;
     private final AuditService auditService;
+    /** Sabhi flags ek rasta - uske saath audit twin bhi (Stage 12). */
+    private final SuspiciousService suspiciousService;
 
     public ResponseService() {
         this(new PollDao(), new ResponseDao(),
@@ -75,8 +76,9 @@ public class ResponseService {
                            AuditService auditService) {
         this.pollDao = pollDao;
         this.responseDao = responseDao;
-        this.suspiciousDao = suspiciousDao;
         this.auditService = auditService;
+        this.suspiciousService = new SuspiciousService(suspiciousDao,
+                auditService);
     }
 
     /* ==========================================================
@@ -208,17 +210,16 @@ public class ResponseService {
      *  Helpers
      * ========================================================= */
 
-    /** FR-09: suspicious_activities me row (failure par chup). */
+    /**
+     * FR-09: suspicious_activities me row (failure par chup).
+     *
+     * <p>Ab seedha {@link SuspiciousService} ko deta hai - uske saath
+     * <code>SUSPICIOUS_DETECTED</code> audit twin bhi jaata hai
+     * (FR-08), aur fail-silent hona uski zimmedari hai.</p>
+     */
     private void flag(String type, String ip, String description,
                       String severity, Long userId) {
-        SuspiciousActivity a = new SuspiciousActivity(type, description,
-                severity, ip);
-        a.setActorUserId(userId);
-        long id = suspiciousDao.insert(a);
-        if (id > 0) {
-            LOG.warning("Suspicious activity recorded: " + type + " - "
-                    + description);
-        }
+        suspiciousService.flag(type, description, severity, ip, userId);
     }
 
     private void flagDuplicate(long userId, long pollId, String ip) {
