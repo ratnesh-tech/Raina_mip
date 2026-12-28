@@ -40,6 +40,7 @@ that the stored responses were not modified.
 ### Administrator
 - Separate, role-protected admin login (no public registration)
 - Create / update / open / close polls
+- **Monitoring dashboard**: live counters (users, polls, responses, suspicious activity), integrity status and the 10 most recent audit logs
 - View registered users and monitor submissions
 - View results and statistics
 - **Verify response integrity** (recompute & compare SHA-256 hashes)

@@ -1,5 +1,9 @@
 package com.polling.controller;
 
+import com.polling.dao.AuditDao;
+import com.polling.dao.AuditDao.Entry;
+import com.polling.dao.DashboardDao.Counts;
+import com.polling.service.DashboardService;
 import com.polling.service.IntegrityService;
 import com.polling.service.IntegrityService.Status;
 import com.polling.util.CsrfUtil;
@@ -16,23 +20,23 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.Map;
 
 /**
  * Admin landing page - <code>/admin</code> and <code>/admin/dashboard</code>.
  *
- * <h2>Stage 6 se Stage 10 tak kya badla</h2>
+ * <h2>Stage 6 se Stage 14 tak kya badla</h2>
  * Stage 6 me yeh ek placeholder tha: admin ka naam, nav links, logout.
- * Ab yahan <b>FR-07 ka integrity panel</b> hai:
+ * Stage 10 me <b>FR-07 ka integrity panel</b> aaya. Ab <b>Stage 14 -
+ * FR-11</b> ka poora dashboard:
  * <ul>
- *   <li>total / verified / failed response counters</li>
- *   <li>failed &gt; 0 ho to counter <b>laal</b> (TC-14)</li>
- *   <li>"Verify Integrity" button - POST /admin/integrity/verify</li>
- *   <li>last verified kab hua</li>
+ *   <li>chhe counters: total users, total/active/closed polls,
+ *       total responses, suspicious activity count</li>
+ *   <li>integrity verification status (item 7, Stage 10 se)</li>
+ *   <li>recent audit logs ki table (item 8)</li>
  * </ul>
- * Baaki dashboard (total users/polls, audit tail, suspicious list)
- * <b>Stage 14</b> me aayega - servlet ka naam aur URL tab bhi wahi
- * rahenge, sirf model aur template badlenge.
+ * PRD ke FR-11 ke aath items isi page par hain.
  *
  * <h2>Yahan status "cached" kyun hai</h2>
  * <code>status()</code> sirf <code>integrity_ok</code> columns padhta
@@ -56,10 +60,12 @@ public class AdminHomeServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
 
     private transient IntegrityService integrityService;
+    private transient DashboardService dashboardService;
 
     @Override
     public void init() {
         integrityService = new IntegrityService();
+        dashboardService = new DashboardService();
     }
 
     @Override
@@ -86,6 +92,27 @@ public class AdminHomeServlet extends HttpServlet {
                     + "integrity status. Check the server log.</div>";
         }
 
+        // FR-11 items 1-6 aur 8. Alag-alag try/catch: audit read fail
+        // ho to counters gayab na hon, aur ulta bhi - dono ek doosre ko
+        // nahi le jaate (DashboardService javadoc me wahi reason hai).
+        String statsHtml;
+        try {
+            statsHtml = renderStats(dashboardService.counts());
+        } catch (Exception e) {
+            log("Could not load dashboard counters", e);
+            statsHtml = "<div class=\"msg msg-error\">Could not load "
+                    + "dashboard statistics. Check the server log.</div>";
+        }
+
+        String auditHtml;
+        try {
+            auditHtml = renderAudit(dashboardService.recentAudits());
+        } catch (Exception e) {
+            log("Could not load recent audit logs", e);
+            auditHtml = "<div class=\"msg msg-error\">Could not load "
+                    + "recent audit logs. Check the server log.</div>";
+        }
+
         String flash = SessionUtil.takeFlash(req);
 
         Map<String, String> model = Web.model(
@@ -93,11 +120,12 @@ public class AdminHomeServlet extends HttpServlet {
                 "username",      username,
                 "csrf",          csrf,
                 "flash_html",    flash == null ? "" : flashBox(flash),
+                // FR-11 items 1-6.
+                "stats_html",    statsHtml,
+                // Item 7 (FR-07, Stage 10).
                 "integrity_html", integrityHtml,
-                // Stage 14 yahan asli stats laayega.
-                "stats_html",
-                    "<div class=\"msg msg-info\">Full dashboard statistics "
-                  + "arrive in Stage 14.</div>"
+                // Item 8.
+                "audit_html",    auditHtml
         );
         Web.html(resp, Template.render(getServletContext(), "admin-home.html", model));
     }
@@ -178,5 +206,99 @@ public class AdminHomeServlet extends HttpServlet {
 
         sb.append("</section>");
         return sb.toString();
+    }
+
+    /* ==========================================================
+     *  FR-11: dashboard counters + recent audit logs
+     * ========================================================== */
+
+    /**
+     * FR-11 items 1-6: total users, total/active/closed polls, total
+     * responses, suspicious activity count.
+     *
+     * <p>Har counter <b>value + label ek hi element me</b> hai - yeh
+     * sirf markup ki baat nahi: test ko number aur uska matlab juda
+     * hua dikhta hai (alag-alag cells me 3 aur 4 rakhna confusion
+     * deta hai).</p>
+     *
+     * <p>Suspicious count &gt; 0 ho to counter <b>laal</b> - wahi
+     * pattern jo TC-14 ne integrity "Failed" counter ke liye tay
+     * kiya tha: security signal ko normal number jaisa chupke se
+     * nahi dikhana.</p>
+     */
+    private static String renderStats(Counts c) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("<section class=\"card\">");
+        sb.append("<h2>System Overview</h2>");
+        sb.append("<div class=\"stat-grid\">");
+        sb.append(stat(c.totalUsers,     "Registered Users",  ""));
+        sb.append(stat(c.totalPolls,     "Total Polls",       ""));
+        sb.append(stat(c.activePolls,    "Active Polls",      ""));
+        sb.append(stat(c.closedPolls,    "Closed Polls",      ""));
+        sb.append(stat(c.totalResponses, "Total Responses",   ""));
+        sb.append(stat(c.suspiciousCount, "Suspicious Activity",
+                c.suspiciousCount > 0 ? " is-danger" : ""));
+        sb.append("</div>");
+        sb.append("</section>");
+        return sb.toString();
+    }
+
+    /** Ek stat box: <code>value</code> number + uska label. */
+    private static String stat(int value, String label, String extraClass) {
+        return "<div class=\"stat" + extraClass + "\">"
+                + "<span class=\"value\">" + value + "</span>"
+                + "<span class=\"label\">" + Escaper.html(label)
+                + "</span></div>";
+    }
+
+    /**
+     * FR-11 item 8: "Recent audit logs" - sabse nayi entries ek table
+     * me ({@link DashboardService#RECENT_AUDIT_LIMIT} tak).
+     *
+     * <p><b>Sab kuch escaped:</b> <code>details</code> me user input
+     * ho sakta hai (jaise login-failed ka identifier), aur actor ka
+     * naam bhi users table se aata hai - dono stored XSS ka raasta
+     * hain. Action constant hai phir bhi escape hota hai (defense in
+     * depth, pattern wahi jo baaki pages par hai).</p>
+     */
+    private static String renderAudit(List<Entry> rows) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("<section class=\"card\">");
+        sb.append("<h2>Recent Audit Logs</h2>");
+
+        if (rows.isEmpty()) {
+            sb.append("<div class=\"msg msg-info\">No audit activity "
+                    + "yet.</div>");
+        } else {
+            sb.append("<div class=\"table-wrap\">");
+            sb.append("<table class=\"data\">");
+            sb.append("<thead><tr>"
+                    + "<th>Time (UTC)</th><th>Actor</th><th>Action</th>"
+                    + "<th>Details</th><th>IP</th></tr></thead><tbody>");
+            for (Entry e : rows) {
+                sb.append("<tr>")
+                  .append("<td>").append(Escaper.html(e.createdAt)).append("</td>")
+                  .append("<td>").append(Escaper.html(e.actor)).append("</td>")
+                  .append("<td><span class=\"badge\">")
+                  .append(Escaper.html(e.action)).append("</span></td>")
+                  .append("<td>")
+                  .append(Escaper.html(dashIfBlank(e.details))).append("</td>")
+                  .append("<td>")
+                  .append(Escaper.html(dashIfBlank(e.ipAddress))).append("</td>")
+                  .append("</tr>");
+            }
+            sb.append("</tbody></table></div>");
+            sb.append("<p class=\"hint small\">Showing the ")
+              .append(rows.size())
+              .append(" most recent activities out of the full "
+                    + "append-only audit history (FR-08).</p>");
+        }
+
+        sb.append("</section>");
+        return sb.toString();
+    }
+
+    private static String dashIfBlank(String s) {
+        return (s == null || s.isBlank()) ? "-" : s;
     }
 }

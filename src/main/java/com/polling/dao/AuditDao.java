@@ -183,4 +183,79 @@ public class AuditDao {
             return null;
         }
     }
+
+    /**
+     * Dashboard ke liye sabse nayi audit entries (FR-11 last bullet:
+     * "Recent audit logs").
+     *
+     * <h2>Actor ka naam yahanhi se kyun</h2>
+     * <code>audit_logs</code> me sirf <code>actor_user_id</code> /
+     * <code>actor_admin_id</code> hain. Dashboard par "kaun" dikhane
+     * ke liye dono tables se username <code>LEFT JOIN</code> se aata
+     * hai; dono NULL ho to <b>"system"</b> (startup, detection) -
+     * yahi wahi actor NULL wala pattern hai jo FR-08 me tay hua.
+     *
+     * <h2>Yahan exception swallow kyun NAHI</h2>
+     * Is class ke write methods fail-silent hain (audit business ko
+     * nahi rokta) aur counter methods 0 return karte hain (warning
+     * dikhani zaroori nahi). Par dashboard ka case ulta hai: agar
+     * read fail ho aur hum khaali list return karein, to admin ko
+     * "koi audit log hi nahi" dikhega - jo galat hai. Isliye
+     * SQLException throw hoti hai aur servlet error box dikhata hai.
+     *
+     * @param limit kitni nayi entries (<=0 ho to 10)
+     * @return nayi se purani, {@code limit} tak rows
+     */
+    public java.util.List<Entry> findRecent(int limit)
+            throws SQLException {
+
+        int lim = limit <= 0 ? 10 : limit;
+
+        final String sql = "SELECT a.created_at, a.action, a.details, "
+                + "a.ip_address, "
+                + "COALESCE(u.username, d.username, 'system') AS actor "
+                + "FROM audit_logs a "
+                + "LEFT JOIN users u ON u.id = a.actor_user_id "
+                + "LEFT JOIN admins d ON d.id = a.actor_admin_id "
+                + "ORDER BY a.id DESC LIMIT ?";
+
+        java.util.List<Entry> out = new java.util.ArrayList<>();
+        try (Connection conn = DbConnection.get();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, lim);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    out.add(new Entry(
+                            rs.getString("created_at"),
+                            rs.getString("actor"),
+                            rs.getString("action"),
+                            rs.getString("details"),
+                            rs.getString("ip_address")));
+                }
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Ek audit row dashboard ke liye. Sab <code>public final</code> -
+     * read-only display data.
+     */
+    public static class Entry {
+        public final String createdAt;
+        /** Username, ya "system" jab actor dono NULL ho. */
+        public final String actor;
+        public final String action;
+        public final String details;
+        public final String ipAddress;
+
+        Entry(String createdAt, String actor, String action,
+              String details, String ipAddress) {
+            this.createdAt = createdAt;
+            this.actor = actor;
+            this.action = action;
+            this.details = details;
+            this.ipAddress = ipAddress;
+        }
+    }
 }

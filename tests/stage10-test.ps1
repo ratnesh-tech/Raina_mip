@@ -156,7 +156,12 @@ Check "verify POST -> 302 back to dashboard (PRG)" ($code -eq '302' -and $loc -l
 $after = Get-Body $jarA '/admin/dashboard'
 Check "clean status shown: 'responses verified'" ($after -like '*responses verified*') "missing"
 Check "clean status shown: 'no tampering detected'" ($after -like '*no tampering detected*') "missing"
-Check "no red (is-danger) counter on a clean run" ($after -notlike '*stat is-danger*') "counter red"
+# Since Stage 14 the page also has a red "Suspicious Activity" counter
+# (red on purpose when any flag exists), so these checks look at the
+# FAILED integrity counter's own box instead of any is-danger on the
+# page. The box markup is contiguous: <div class="...">value...Failed.
+Check "no red (is-danger) counter on a clean run" `
+    ($after -like '*<div class="stat is-success"><span class="value">0</span><span class="label">Failed</span></div>*') "counter red"
 
 $total = (Q "SELECT COUNT(*) FROM responses")[0]
 $okCnt = (Q "SELECT COUNT(*) FROM responses WHERE integrity_ok = 1")[0]
@@ -197,8 +202,12 @@ Check "option_id really changed" ((Q "SELECT option_id FROM responses WHERE id=$
 Check "response_hash was NOT rewritten" ((Q "SELECT response_hash FROM responses WHERE id=$rid")[0] -match '^[0-9a-f]{64}$') "hash missing"
 
 # Dashboard still believes the old (clean) result until we re-verify.
+# The Failed box must still be green (verify has not re-run yet) even
+# though the tamper already happened - the dashboard only knows what
+# the last verify told it.
 $preDash = Get-Body $jarA '/admin/dashboard'
-Check "dashboard not yet aware of the tamper" ($preDash -notlike '*stat is-danger*') "already red"
+Check "dashboard not yet aware of the tamper" `
+    ($preDash -like '*<div class="stat is-success"><span class="value">0</span><span class="label">Failed</span></div>*') "already red"
 
 $r2 = Post-Map $jarA '/admin/integrity/verify' @{ _csrf=(Get-Csrf $jarA '/admin/dashboard') }
 $code2 = ($r2 -split '\|',3)[0]
@@ -207,7 +216,8 @@ Check "verify POST after tamper -> 302" ($code2 -eq '302') "code=$code2"
 $after2 = Get-Body $jarA '/admin/dashboard'
 Check "FAILED status shown" ($after2 -like '*Verification FAILED*') "missing"
 Check "FAILED status names the problem" ($after2 -like '*modified or corrupted*') "missing"
-Check "failed counter turns RED on the dashboard" ($after2 -like '*stat is-danger*') "not red"
+Check "failed counter turns RED on the dashboard" `
+    ($after2 -like '*<div class="stat is-danger"><span class="value">1</span><span class="label">Failed</span></div>*') "not red"
 
 $badNow = (Q "SELECT COUNT(*) FROM responses WHERE integrity_ok = 0")[0]
 Check "exactly the tampered row is flagged" ($badNow -eq '1') "flagged=$badNow"
@@ -252,7 +262,8 @@ Check "post-restore verify -> 302" (($r3 -split '\|',3)[0] -eq '302') "code=$(($
 
 $finalBad = (Q "SELECT COUNT(*) FROM responses WHERE integrity_ok = 0")[0]
 Check "database left clean (no integrity_ok=0 rows)" ($finalBad -eq '0') "bad=$finalBad"
-Check "dashboard back to green" ((Get-Body $jarA '/admin/dashboard') -notlike '*stat is-danger*') "still red"
+Check "dashboard back to green" `
+    ((Get-Body $jarA '/admin/dashboard') -like '*<div class="stat is-success"><span class="value">0</span><span class="label">Failed</span></div>*') "still red"
 
 # ===============================================================
 Write-Host "`n================================" -ForegroundColor Cyan

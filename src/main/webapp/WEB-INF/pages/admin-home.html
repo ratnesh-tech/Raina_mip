@@ -43,13 +43,24 @@
     {{flash_html}}
 
     <!--
-      FR-07 step 6: verification status + the Verify Integrity button.
-      Built in AdminHomeServlet; counters come straight from
-      responses.integrity_ok.
+      FR-11 items 1-6: registered users, total/active/closed polls,
+      total responses, suspicious activity count. Built in
+      AdminHomeServlet from ONE DashboardDao query (sub-selects).
+    -->
+    {{stats_html}}
+
+    <!--
+      FR-07 step 6 (FR-11 item 7): verification status + the Verify
+      Integrity button. Built in AdminHomeServlet; counters come
+      straight from responses.integrity_ok.
     -->
     {{integrity_html}}
 
-    {{stats_html}}
+    <!--
+      FR-11 item 8: the 10 most recent audit_logs rows - time, actor,
+      action, details, IP. All escaped (details carries user input).
+    -->
+    {{audit_html}}
 
 </main>
 
