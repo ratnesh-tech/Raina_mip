@@ -201,8 +201,8 @@ Check "vote form for poll A is gone" ($afterPage -notlike "*poll$pollA-opt*") "f
 Check "own choice is echoed back" ($afterPage -like '*Alpha*') "choice not shown"
 
 # Audit (FR-08: "Response submissions")
-$aud = Q "SELECT actor_user_id, entity_id, details FROM audit_logs WHERE action='RESPONSE_SUBMITTED' AND actor_user_id=$userId"
-Check "audit_logs has RESPONSE_SUBMITTED" ($aud.Count -eq 1) "rows=$($aud.Count)"
+$aud = Q "SELECT actor_user_id, entity_id, details FROM audit_logs WHERE action='VOTE_SUBMITTED' AND actor_user_id=$userId"
+Check "audit_logs has VOTE_SUBMITTED" ($aud.Count -eq 1) "rows=$($aud.Count)"
 if ($aud.Count -eq 1) {
     $ac = $aud[0] -split '\|'
     Check "audit entity_id = poll id" ($ac[1] -eq $pollA) "got=$($ac[1])"

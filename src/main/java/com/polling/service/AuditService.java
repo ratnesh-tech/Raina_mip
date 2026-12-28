@@ -119,7 +119,7 @@ public class AuditService {
      */
     public void responseSubmitted(long userId, long pollId, long optionId,
                                   String ip) {
-        auditDao.insert(userId, null, AuditDao.ACTION_RESPONSE_SUBMITTED,
+        auditDao.insert(userId, null, AuditDao.ACTION_VOTE_SUBMITTED,
                 "poll", pollId, "optionId=" + optionId, ip);
     }
 

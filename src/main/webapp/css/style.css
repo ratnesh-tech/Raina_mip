@@ -315,6 +315,21 @@ table.data tbody tr:hover { background: #f8fafc; }
 .stat.is-success { border-left-color: var(--success); }
 .stat.is-warning { border-left-color: var(--warning); }
 
+/*
+ * TC-14: the "Failed" counter must turn RED when tampering is found -
+ * the number itself, not just the left border. A 2px border change is
+ * too easy to miss on a security signal.
+ */
+.stat.is-danger { background: #fef2f2; }
+.stat.is-danger .value { color: var(--danger); }
+.stat.is-success .value { color: var(--success); }
+
+/* Integrity panel (Stage 10, FR-07) */
+.integrity-panel { margin-bottom: 1.5rem; }
+.integrity-panel h2 { margin-bottom: .9rem; }
+.integrity-panel .inline-form { margin-bottom: .75rem; }
+.hint.small { font-size: .82rem; }
+
 /* Poll result bars */
 .result-row { margin-bottom: 1rem; }
 .result-head {

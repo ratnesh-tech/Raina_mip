@@ -34,6 +34,20 @@
 
     <h1>Administrator Dashboard</h1>
 
+    <!--
+      One-shot result of "Verify Integrity" (PRG + flash): green when
+      every response re-hashed correctly, red when a row was modified.
+      Escaped by the servlet before it reaches this template.
+    -->
+    {{flash_html}}
+
+    <!--
+      FR-07 step 6: verification status + the Verify Integrity button.
+      Built in AdminHomeServlet; counters come straight from
+      responses.integrity_ok.
+    -->
+    {{integrity_html}}
+
     {{stats_html}}
 
 </main>

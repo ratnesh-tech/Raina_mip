@@ -158,7 +158,7 @@ Check "replayed POST -> 409 (or 400)" ($c2 -eq '409' -or $c2 -eq '400') "code=$c
 Check "rejection message is friendly" ($b2 -like '*You have already voted in this poll.*') "body missing message"
 Check "no stack trace leaked" ($b2 -notlike '*Exception*' -and $b2 -notlike '*at com.polling*') "leak"
 Check "still exactly one row" ((Q "SELECT COUNT(*) FROM responses WHERE user_id=$vId AND poll_id=$pollDup")[0] -eq '1') "row appeared"
-Check "no second audit entry" ((Q "SELECT COUNT(*) FROM audit_logs WHERE action='RESPONSE_SUBMITTED' AND actor_user_id=$vId")[0] -eq '1') "extra audit"
+Check "no second audit entry" ((Q "SELECT COUNT(*) FROM audit_logs WHERE action='VOTE_SUBMITTED' AND actor_user_id=$vId")[0] -eq '1') "extra audit"
 
 # (4) the attempt itself is recorded (FR-09)
 $susDup = Q "SELECT description FROM suspicious_activities WHERE activity_type='DUPLICATE_SUBMISSION' AND actor_user_id=$vId"
@@ -182,7 +182,7 @@ $c3 = ($r3 -split '\|',3)[0]; $b3 = ($r3 -split '\|',3)[2]
 Check "closed poll POST -> 409" ($c3 -eq '409') "code=$c3"
 Check "message is exactly 'This poll is closed.'" ($b3 -like '*This poll is closed.*') "body=$b3"
 Check "no row inserted" ((Q "SELECT COUNT(*) FROM responses WHERE poll_id=$pollClosed")[0] -eq '0') "row appeared"
-Check "no RESPONSE_SUBMITTED audit" ((Q "SELECT COUNT(*) FROM audit_logs WHERE action='RESPONSE_SUBMITTED' AND entity_id=$pollClosed")[0] -eq '0') "audit appeared"
+Check "no VOTE_SUBMITTED audit" ((Q "SELECT COUNT(*) FROM audit_logs WHERE action='VOTE_SUBMITTED' AND entity_id=$pollClosed")[0] -eq '0') "audit appeared"
 Check "VOTE_REJECTED audit written (FR-08)" ((Q "SELECT COUNT(*) FROM audit_logs WHERE action='VOTE_REJECTED' AND actor_user_id=$vId")[0] -ge 1) "missing"
 
 $susCloseAfter = (Q "SELECT COUNT(*) FROM suspicious_activities WHERE activity_type='VOTE_AFTER_CLOSE'")[0]
@@ -281,7 +281,7 @@ Check "no 500 / no dropped request" (@($codes | Where-Object { $_ -notin @('302'
 Check "exactly one winner (302)" (@($codes | Where-Object { $_ -eq '302' }).Count -eq 1) ("302s=" + (@($codes | Where-Object { $_ -eq '302' }).Count))
 Check "winner redirected to /polls (not /login)" (@($locs | Where-Object { $_ -like '*/login*' }).Count -eq 0) ("locs: " + ($locs -join ','))
 Check "losers were told 409, not 500" (@($codes | Where-Object { $_ -eq '409' }).Count -ge 1) ("409s=" + (@($codes | Where-Object { $_ -eq '409' }).Count))
-Check "one RESPONSE_SUBMITTED audit only" ((Q "SELECT COUNT(*) FROM audit_logs WHERE action='RESPONSE_SUBMITTED' AND actor_user_id=$rId")[0] -eq '1') "count mismatch"
+Check "one VOTE_SUBMITTED audit only" ((Q "SELECT COUNT(*) FROM audit_logs WHERE action='VOTE_SUBMITTED' AND actor_user_id=$rId")[0] -eq '1') "count mismatch"
 Check "each loser left a DUPLICATE_SUBMISSION flag" `
     ((Q "SELECT COUNT(*) FROM suspicious_activities WHERE activity_type='DUPLICATE_SUBMISSION' AND actor_user_id=$rId")[0] -ge ($N - 1)) `
     ("flags=" + (Q "SELECT COUNT(*) FROM suspicious_activities WHERE activity_type='DUPLICATE_SUBMISSION' AND actor_user_id=$rId")[0])

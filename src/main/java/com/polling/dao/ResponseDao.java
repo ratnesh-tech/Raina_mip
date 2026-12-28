@@ -8,6 +8,8 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * <b>DAO</b> - <code>responses</code> table (FR-05 / FR-06).
@@ -248,6 +250,53 @@ public class ResponseDao {
             }
         }
         return byPoll;
+    }
+
+    /**
+     * Har response, verification ke liye (FR-07 step 3).
+     *
+     * <p>Yeh <b>sabhi</b> rows ek saath laata hai kyunki verification
+     * ko har row ka hash dobara calculate karna hai. Bade deployment me
+     * yeh pagination ya streaming maangega - abhi project scale par
+     * theek hai, aur ek query me laana round-trips kam karta hai.</p>
+     */
+    public List<Response> findAll() throws SQLException {
+        final String sql = "SELECT id, user_id, poll_id, option_id, "
+                + "vote_choice, user_agent, ip_address, response_hash, "
+                + "integrity_ok, created_at "
+                + "FROM responses ORDER BY id";
+        List<Response> list = new ArrayList<>();
+        try (Connection conn = DbConnection.get();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                list.add(map(rs));
+            }
+        }
+        return list;
+    }
+
+    /**
+     * <code>integrity_ok</code> ko update karta hai (FR-07 step 4-5).
+     *
+     * <p><b>response_hash ko KABHI yahan mat badlo.</b> Verification
+     * ka poora point yahi hai ki stored hash <i>original</i> hai aur
+     * data ke saath match karta hai. Agar verification ke baad hum hash
+     * ko naye data se overwrite kar dein to tampering kabhi pakdi hi
+     * na jaaye - detector khud evidence mita dega.</p>
+     *
+     * @return true agar row actually badli (same value likhne par bhi
+     *         UPDATE chalta - isliye caller sirf tab call karta hai jab
+     *         value alag ho)
+     */
+    public boolean updateIntegrityOk(long id, int ok) throws SQLException {
+        final String sql = "UPDATE responses SET integrity_ok = ? WHERE id = ?";
+        try (Connection conn = DbConnection.get();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, ok);
+            ps.setLong(2, id);
+            return ps.executeUpdate() > 0;
+        }
     }
 
     private Response map(ResultSet rs) throws SQLException {

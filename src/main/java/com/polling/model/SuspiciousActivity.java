@@ -37,6 +37,14 @@ public class SuspiciousActivity {
     public static final String TYPE_INVALID_POLL         = "INVALID_POLL";
     public static final String TYPE_VOTE_AFTER_CLOSE     = "VOTE_AFTER_CLOSE";
     public static final String TYPE_UNAUTHORIZED_ADMIN   = "UNAUTHORIZED_ADMIN_ACCESS";
+    /**
+     * Recalculate kiya gaya hash stored se match nahi kiya (FR-07).
+     *
+     * <p>Yeh sabse serious flag hai: iska matlab hai ki <b>kisi ne row
+     * badli</b> ya data corrupt ho gaya. Isliye iski severity hamesha
+     * {@link #SEV_HIGH} hoti hai.</p>
+     */
+    public static final String TYPE_INTEGRITY_MISMATCH   = "INTEGRITY_MISMATCH";
 
     public static final String SEV_LOW    = "LOW";
     public static final String SEV_MEDIUM = "MEDIUM";

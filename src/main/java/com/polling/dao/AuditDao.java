@@ -4,6 +4,7 @@ import com.polling.util.DbConnection;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 
 /**
@@ -41,9 +42,15 @@ public class AuditDao {
 
     // FR-08 ki list me "Response submissions" aur "Duplicate submission
     // attempts" alag-alag items hain - isliye alag actions.
-    public static final String ACTION_RESPONSE_SUBMITTED     = "RESPONSE_SUBMITTED";
-    public static final String ACTION_DUPLICATE_SUBMISSION   = "DUPLICATE_SUBMISSION";
-    public static final String ACTION_VOTE_REJECTED          = "VOTE_REJECTED";
+    // Naam TC-15 ke exact word se aaya hai: wahan "VOTE_SUBMITTED"
+    // maanga gaya hai (shuru me yeh RESPONSE_SUBMITTED tha).
+    public static final String ACTION_VOTE_SUBMITTED       = "VOTE_SUBMITTED";
+    public static final String ACTION_DUPLICATE_SUBMISSION = "DUPLICATE_SUBMISSION";
+    public static final String ACTION_VOTE_REJECTED        = "VOTE_REJECTED";
+
+    // FR-07 / FR-08: "Integrity verification" ek alag logged activity hai.
+    public static final String ACTION_INTEGRITY_VERIFIED   = "INTEGRITY_VERIFIED";
+    public static final String ACTION_INTEGRITY_FAILED     = "INTEGRITY_FAILED";
 
     /**
      * Ek audit entry likhta hai.
@@ -99,6 +106,33 @@ public class AuditDao {
             // Audit failure business ko nahi rokna. Sirf log me daalo.
             System.err.println("[AuditDao] FAILED to write audit log for action="
                     + action + ": " + e.getMessage());
+        }
+    }
+
+    /**
+     * Kisi action ki sabse nayi entry ka <code>created_at</code>.
+     *
+     * <p>Dashboard ko dikhana hai ki "integrity kab check ki thi" - aur
+     * woh jaankari audit log me <b>pehle se</b> hai
+     * ({@link #ACTION_INTEGRITY_VERIFIED}). Alag table banana bekaar
+     * hota.</p>
+     *
+     * @return "yyyy-MM-dd HH:mm:ss" ya <code>null</code> agar aisi koi
+     *         entry kabhi hui hi nahi
+     */
+    public String findLastCreatedAtByAction(String action) {
+        final String sql = "SELECT created_at FROM audit_logs "
+                + "WHERE action = ? ORDER BY id DESC LIMIT 1";
+        try (Connection conn = DbConnection.get();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, action);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getString(1) : null;
+            }
+        } catch (SQLException e) {
+            System.err.println("[AuditDao] FAILED to read last action="
+                    + action + ": " + e.getMessage());
+            return null;
         }
     }
 }
