@@ -39,20 +39,87 @@ import java.sql.Statement;
 public class ResponseDao {
 
     /**
-     * Naya response insert karta hai.
+     * Kya hua - insert ho gaya ya pehle se vote tha.
      *
-     * <p>Agar (user_id, poll_id) pehle se hai to SQLite khud
-     * <code>UNIQUE constraint failed</code> dega - yeh wahi guard hai
-     * jo Stage 9 me catch hoga.</p>
-     *
-     * @return saved response (id + createdAt populated)
-     * @throws SQLException UNIQUE violation ya koi aur DB error
+     * <p>Yeh <b>do</b> alag cheezein batata hai jo exception se alag
+     * hoti hain: "already voted" <i>error</i> nahi hai, woh ek
+     * <b>expected business outcome</b> hai (TC-10 isi ko maangta hai).
+     * Exception ka matlab hoga "kuch toota" - aur woh alag handle
+     * hona chahiye.</p>
      */
-    public Response insert(Response r) throws SQLException {
+    public enum InsertOutcome {
+        /** Naya vote save ho gaya. */
+        INSERTED,
+        /** (user_id, poll_id) pehle se maujood tha - koi nayi row nahi. */
+        ALREADY_VOTED
+    }
+
+    /**
+     * Check + INSERT <b>ek atomic statement</b> me (FR-06 ka last bullet:
+     * "Handle simultaneous submission attempts safely using database
+     * transactions").
+     *
+     * <h2>Pehle galat rasta try kiya - aur yahan seekhne layak hai</h2>
+     * Shuru me yeh method aisa tha:
+     * <pre>
+     *   conn.setAutoCommit(false);
+     *   st.execute("BEGIN IMMEDIATE");   // write lock le lo
+     *   ... SELECT ... INSERT ...
+     *   conn.commit();
+     * </pre>
+     * Yeh <b>500 de raha tha</b>:
+     * <pre>
+     *   SQLITE_ERROR: cannot start a transaction within a transaction
+     * </pre>
+     * Kyunki sqlite-jdbc ka <code>setAutoCommit(false)</code> <i>khud</i>
+     * ek <code>BEGIN</code> bhej deta hai. Humne uske upar doosra BEGIN
+     * likh diya. <b>Lesson:</b> JDBC driver transaction ka control apne
+     * paas rakhti hai - manually BEGIN/COMMIT likhna uske saath takraata
+     * hai.
+     *
+     * <h2>Ab kya hai: ek hi statement, jo SQLite khud transaction banata</h2>
+     * <pre>
+     * INSERT INTO responses (...)
+     * SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?
+     * WHERE NOT EXISTS (SELECT 1 FROM responses
+     *                   WHERE user_id = ? AND poll_id = ?)
+     * </pre>
+     * Ek statement = ek implicit write transaction = <b>na koi gap, na
+     * koi lock upgrade problem</b>:
+     * <ul>
+     *   <li>Statement <i>write</i> hai, to SQLite shuru me hi write lock
+     *       (RESERVED) leta hai - doosra writer <code>busy_timeout</code>
+     *       (5s) tak wait karta hai</li>
+     *   <li><code>NOT EXISTS</code> aur <code>INSERT</code> ek hi
+     *       snapshot par chalte hain - beech me koi doosra row daal hi
+     *       nahi sakta</li>
+     *   <li><code>executeUpdate()</code> ka return value batata hai kya
+     *       hua: <b>1</b> = naya vote, <b>0</b> = pehle se tha</li>
+     * </ul>
+     *
+     * <h2>Last line of defence</h2>
+     * Phir bhi agar kisi tarah race bach jaaye to
+     * <code>uq_user_poll</code> UNIQUE constraint pakad leti hai aur woh
+     * {@link InsertOutcome#ALREADY_VOTED} me badal jaati hai - <b>500
+     * nahi</b>. Yeh teeno ek dusre ko cover karte hain:
+     * <pre>
+     *   NOT EXISTS check   -&gt;  99.9% yahi handle karta hai
+     *   uq_user_poll       -&gt;  agar check chhup jaaye
+     *   isUniqueViolation  -&gt;  user ko 500 na dikhane ke liye
+     * </pre>
+     *
+     * @param r naya response (userId + pollId decide karte hain duplicate)
+     * @return kya hua
+     * @throws SQLException asli DB failure (disk, lock timeout...)
+     */
+    public InsertOutcome insertChecked(Response r) throws SQLException {
+
         final String sql = "INSERT INTO responses "
                 + "(user_id, poll_id, option_id, vote_choice, user_agent, "
                 + " ip_address, response_hash, integrity_ok, created_at) "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                + "SELECT ?, ?, ?, ?, ?, ?, ?, ?, ? "
+                + "WHERE NOT EXISTS "
+                + " (SELECT 1 FROM responses WHERE user_id = ? AND poll_id = ?)";
 
         try (Connection conn = DbConnection.get();
              PreparedStatement ps = conn.prepareStatement(sql,
@@ -67,16 +134,52 @@ public class ResponseDao {
             ps.setString(7, r.getResponseHash());
             ps.setInt(8, r.getIntegrityOk());
             ps.setString(9, r.getCreatedAt());
+            ps.setLong(10, r.getUserId());
+            ps.setLong(11, r.getPollId());
 
-            ps.executeUpdate();
+            int rows;
+            try {
+                rows = ps.executeUpdate();
+            } catch (SQLException e) {
+                if (isUniqueViolation(e)) {
+                    // Kisi tarah check chhup gaya - constraint ne pakda.
+                    // Abhi bhi ek CLEAN rejection, 500 nahi.
+                    return InsertOutcome.ALREADY_VOTED;
+                }
+                throw e;
+            }
+
+            if (rows == 0) {
+                // WHERE NOT EXISTS ne row rok di - pehle se vote tha.
+                return InsertOutcome.ALREADY_VOTED;
+            }
 
             try (ResultSet keys = ps.getGeneratedKeys()) {
                 if (keys.next()) {
                     r.setId(keys.getLong(1));
                 }
             }
+            return InsertOutcome.INSERTED;
         }
-        return r;
+    }
+
+    /**
+     * SQLite UNIQUE violation kaise pehchaane?
+     *
+     * <p>SQLite message me <code>UNIQUE constraint failed</code> aata hai.
+     * Yeh <b>string matching</b> hai - agar driver badal jaaye to yeh
+     * toot sakta hai, isliye upar woh exception re-thrown hoti hai agar
+     * match na ho (matlab asli DB error, chup nahi).</p>
+     */
+    static boolean isUniqueViolation(SQLException e) {
+        for (SQLException x = e; x != null; x = x.getNextException()) {
+            String m = x.getMessage();
+            if (m != null && m.contains("UNIQUE constraint failed")) {
+                return true;
+            }
+        }
+        String msg = e.getMessage();
+        return msg != null && msg.contains("UNIQUE constraint failed");
     }
 
     /**

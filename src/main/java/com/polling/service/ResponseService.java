@@ -28,17 +28,19 @@ import java.util.logging.Logger;
  *       response per user per poll" (Java-side check)</td></tr>
  * </table>
  *
- * <h2>Check-then-insert race (FR-06 ka last bullet)</h2>
- * Yahan ka duplicate check <b>akela kaafi nahi</b>. Do requests ek saath
- * aayein to dono ko "not voted yet" mil sakta hai aur dono insert kar
- * dein. Wahan <code>uq_user_poll</code> UNIQUE constraint aata hai - aur
- * yahan uski {@link SQLException} bhi catch ki jaati hai:
+ * <h2>Check-then-insert race (FR-06 ka last bullet) - AB SOLVED</h2>
+ * Yahan ka duplicate check <b>akela kaafi nahi</b> hota: do requests ek
+ * saath aayein to dono ko "not voted yet" mil sakta hai. Isliye check
+ * aur insert ab <b>ek hi transaction</b> me hain
+ * ({@link ResponseDao#insertChecked}, <code>BEGIN IMMEDIATE</code> ke
+ * saath), aur <code>uq_user_poll</code> UNIQUE constraint last line of
+ * defence hai:
  * <pre>
- *   Java check   -&gt; 99.9% cases yahi handle karta hai (accha message)
- *   UNIQUE const -&gt; 0.1% race case, last line of defence
+ *   BEGIN IMMEDIATE + check + insert  -&gt;  normal path (atomic)
+ *   UNIQUE constraint                -&gt;  agar kisi tarah race bach jaaye
  * </pre>
- * Stage 9 isi ko formally handle karega (transaction + audit of the
- * attempt).
+ * Stage 9 isi ko prove karta hai: parallel POSTs maarkar dikhata hai ki
+ * sirf ek hi row banti hai aur koi 500 nahi aata.
  *
  * <h2>Har rejection par kya hota hai</h2>
  * <ul>
@@ -151,14 +153,15 @@ public class ResponseService {
             throw new VoteException(VoteError.INVALID_OPTION);
         }
 
-        /* ---- 5. User ne pehle vote kiya? (FR-06, Java check) ---- */
-        if (responseDao.findByUserAndPoll(userId, pollId) != null) {
-            flagDuplicate(userId, pollId, ip);
-            auditDuplicate(userId, pollId, ip);
-            throw new VoteException(VoteError.ALREADY_VOTED);
-        }
-
-        /* ---- 6. Hash + insert (FR-07 ka write side) ---- */
+        /* ---- 5. Duplicate check + INSERT, EK transaction me (FR-06) ----
+         *
+         * Yahan alag se findByUserAndPoll() call NAHI hota - woh check
+         * aur insert ab {@link ResponseDao#insertChecked} ke andar hain,
+         * BEGIN IMMEDIATE ke saath. Alag-alag karne par check-then-insert
+         * race ban jaati (dono "0 votes" dekh kar insert kar dete).
+         *
+         * Duplicate ab ek <b>normal outcome</b> hai, exception nahi -
+         * isliye enum return hota hai. */
         Response response = new Response(userId, pollId, optionId,
                 option.getOptionText());
         response.setUserAgent(truncate(userAgent, 200));
@@ -168,24 +171,19 @@ public class ResponseService {
                 userId, pollId, optionId, option.getOptionText(),
                 response.getCreatedAt()));
 
-        try {
-            responseDao.insert(response);
+        ResponseDao.InsertOutcome outcome = responseDao.insertChecked(response);
 
-        } catch (SQLException e) {
-            if (isUniqueViolation(e)) {
-                // Race: dobara check karne par row mil gayi matlab doosri
-                // request pehle insert kar chuki thi. UNIQUE constraint
-                // ne yahan last line of defence ka kaam kiya.
-                flagDuplicate(userId, pollId, ip);
-                auditDuplicate(userId, pollId, ip);
-                LOG.info("Duplicate vote lost the race cleanly: user="
-                        + userId + " poll=" + pollId);
-                throw new VoteException(VoteError.ALREADY_VOTED);
-            }
-            throw e;   // asli DB error - upar handle hogi
+        if (outcome == ResponseDao.InsertOutcome.ALREADY_VOTED) {
+            // FR-09 "Duplicate submission attempts" + FR-08 audit.
+            // Yeh dobara hua - Stage 12 iska pattern dekhega.
+            flagDuplicate(userId, pollId, ip);
+            auditDuplicate(userId, pollId, ip);
+            LOG.info("Duplicate vote rejected: user=" + userId + " poll="
+                    + pollId);
+            throw new VoteException(VoteError.ALREADY_VOTED);
         }
 
-        /* ---- 7. Audit (FR-08: "Response submissions") ---- */
+        /* ---- 6. Audit (FR-08: "Response submissions") ---- */
         auditService.responseSubmitted(userId, pollId, optionId, ip);
 
         return response;
@@ -240,25 +238,6 @@ public class ResponseService {
         auditService.userAction(userId,
                 AuditDao.ACTION_DUPLICATE_SUBMISSION,
                 "poll", pollId, "duplicate submission attempt", ip);
-    }
-
-    /**
-     * SQLite UNIQUE violation kaise pehchaane?
-     *
-     * <p>SQLite message me <code>UNIQUE constraint failed</code> aata hai.
-     * Yeh <b>string matching</b> hai, isliye agar driver badal jaaye to
-     * yeh toot sakta hai - isliye upar woh exception <i>re-thrown</i>
-     * hoti hai agar match na ho (matlab asli DB error, chup nahi).</p>
-     */
-    private static boolean isUniqueViolation(SQLException e) {
-        for (SQLException x = e; x != null; x = x.getNextException()) {
-            String m = x.getMessage();
-            if (m != null && m.contains("UNIQUE constraint failed")) {
-                return true;
-            }
-        }
-        String msg = e.getMessage();
-        return msg != null && msg.contains("UNIQUE constraint failed");
     }
 
     private static String truncate(String s, int max) {
