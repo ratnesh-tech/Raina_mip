@@ -1,0 +1,407 @@
+/* =============================================================
+   css/style.css
+   Secure Opinion Polling — base stylesheet
+
+   Structure:
+     1. Design tokens (CSS variables)  — ek jagah change karo, poore app me
+     2. Reset / base
+     3. Layout helpers
+     4. Components (buttons, cards, forms, tables, bars)
+     5. Page-specific styles
+     6. Responsive
+   ============================================================= */
+
+/* ---------- 1. Design tokens ---------- */
+:root {
+    --bg:            #0f172a;
+    --bg-soft:       #1e293b;
+    --surface:       #ffffff;
+    --surface-soft:  #f8fafc;
+    --border:        #e2e8f0;
+    --text:          #0f172a;
+    --text-soft:     #64748b;
+    --text-invert:   #f1f5f9;
+    --primary:       #4f46e5;
+    --primary-dark:  #4338ca;
+    --accent:        #0ea5e9;
+    --success:       #16a34a;
+    --warning:       #d97706;
+    --danger:        #dc2626;
+    --radius:        10px;
+    --radius-sm:     6px;
+    --shadow:        0 1px 3px rgba(15, 23, 42, .08), 0 8px 24px rgba(15, 23, 42, .06);
+    --maxw:          1100px;
+    --font:          system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+/* ---------- 2. Reset / base ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+    margin: 0;
+    font-family: var(--font);
+    font-size: 16px;
+    line-height: 1.6;
+    color: var(--text);
+    background: var(--surface-soft);
+    -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 { line-height: 1.25; margin: 0 0 .5em; }
+h1 { font-size: clamp(1.7rem, 4vw, 2.6rem); }
+h2 { font-size: clamp(1.3rem, 3vw, 1.8rem); }
+
+p  { margin: 0 0 1em; }
+
+a { color: var(--primary); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+code {
+    background: #eef2ff;
+    color: #4338ca;
+    padding: .1em .4em;
+    border-radius: var(--radius-sm);
+    font-size: .9em;
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+
+img { max-width: 100%; }
+
+/* ---------- 3. Layout helpers ---------- */
+.container {
+    width: 100%;
+    max-width: var(--maxw);
+    margin-inline: auto;
+    padding-inline: 1.25rem;
+}
+
+.site-header {
+    background: var(--bg);
+    color: var(--text-invert);
+    border-bottom: 3px solid var(--primary);
+}
+
+.header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 60px;
+    flex-wrap: wrap;
+}
+
+.brand { font-weight: 700; letter-spacing: .2px; }
+
+.top-nav { display: flex; gap: 1.1rem; align-items: center; }
+.top-nav a { color: #cbd5e1; font-size: .95rem; }
+.top-nav a:hover { color: #fff; text-decoration: none; }
+
+/* Logged-in header: username + role pill (Stage 5/6) */
+.whoami { color: #e2e8f0; font-size: .92rem; white-space: nowrap; }
+
+/* Logout lives in the nav as a POST form, so it must not look like a
+   block element inside the flex row. */
+.inline-form { display: inline; margin: 0; }
+
+.site-footer {
+    margin-top: 3rem;
+    padding: 1.5rem 0;
+    background: var(--bg);
+    color: #94a3b8;
+    font-size: .9rem;
+    text-align: center;
+}
+.site-footer a { color: #cbd5e1; }
+
+/* ---------- 4. Components ---------- */
+
+/* Buttons */
+.btn {
+    display: inline-block;
+    padding: .65rem 1.4rem;
+    border-radius: var(--radius);
+    border: 1px solid transparent;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+    transition: background .15s ease, transform .1s ease;
+}
+.btn:hover { text-decoration: none; transform: translateY(-1px); }
+.btn:active { transform: translateY(0); }
+
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-primary:hover { background: var(--primary-dark); }
+
+.btn-ghost {
+    background: transparent;
+    color: var(--text-invert);
+    border-color: #475569;
+}
+.btn-ghost:hover { background: rgba(255, 255, 255, .08); }
+
+.btn-danger  { background: var(--danger); color: #fff; }
+.btn-success { background: var(--success); color: #fff; }
+.btn-sm      { padding: .35rem .8rem; font-size: .875rem; }
+
+/* Cards */
+.card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    box-shadow: var(--shadow);
+}
+.card h3 { font-size: 1.05rem; }
+
+.feature-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 1.1rem;
+    margin: 2.5rem 0;
+    text-align: left;
+}
+.feature-grid p { font-size: .93rem; color: var(--text-soft); margin: 0; }
+
+/* Forms */
+.form-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 2rem;
+    max-width: 440px;
+    margin: 2.5rem auto;
+}
+
+.form-group { margin-bottom: 1.1rem; }
+
+.form-group label {
+    display: block;
+    font-weight: 600;
+    font-size: .92rem;
+    margin-bottom: .35rem;
+}
+
+.form-group input,
+.form-group textarea,
+.form-group select {
+    width: 100%;
+    padding: .6rem .75rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 1rem;
+    font-family: inherit;
+    background: #fff;
+    color: var(--text);
+}
+.form-group input:focus,
+.form-group textarea:focus,
+.form-group select:focus {
+    outline: 2px solid var(--primary);
+    outline-offset: 1px;
+    border-color: var(--primary);
+}
+
+.hint { font-size: .82rem; color: var(--text-soft); margin-top: .3rem; }
+
+/* Messages */
+.msg {
+    padding: .75rem 1rem;
+    border-radius: var(--radius-sm);
+    font-size: .93rem;
+    margin-bottom: 1.1rem;
+    border-left: 4px solid;
+}
+.msg-error   { background: #fef2f2; color: #991b1b; border-color: var(--danger); }
+.msg-success { background: #f0fdf4; color: #166534; border-color: var(--success); }
+.msg-warning { background: #fffbeb; color: #92400e; border-color: var(--warning); }
+.msg-info    { background: #eff6ff; color: #1e40af; border-color: var(--accent); }
+
+/* Tables */
+.table-wrap { overflow-x: auto; }
+
+table.data {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    font-size: .94rem;
+}
+table.data th, table.data td {
+    padding: .7rem .85rem;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+}
+table.data th {
+    background: var(--bg-soft);
+    color: var(--text-invert);
+    font-weight: 600;
+    white-space: nowrap;
+}
+table.data tr:last-child td { border-bottom: none; }
+table.data tbody tr:hover { background: #f8fafc; }
+
+/* Badges */
+.badge {
+    display: inline-block;
+    padding: .15rem .6rem;
+    border-radius: 999px;
+    font-size: .76rem;
+    font-weight: 700;
+    letter-spacing: .3px;
+    text-transform: uppercase;
+}
+.badge-active  { background: #dcfce7; color: #166534; }
+/* Role pill next to the username (Stage 6) */
+.badge-role    { background: #e2e8f0; color: #0f172a; }
+.badge-closed  { background: #fee2e2; color: #991b1b; }
+.badge-draft   { background: #f1f5f9; color: #475569; }
+.badge-low     { background: #dbeafe; color: #1e40af; }
+.badge-medium  { background: #fef3c7; color: #92400e; }
+.badge-high    { background: #fee2e2; color: #991b1b; }
+.badge-ok      { background: #dcfce7; color: #166534; }
+.badge-bad     { background: #fee2e2; color: #991b1b; }
+
+/* Poll cards + vote form (Stage 8, FR-05) */
+.poll-card { margin-bottom: 1.4rem; padding: 1.3rem 1.4rem; }
+.poll-card h3 { margin-bottom: .35rem; }
+.vote-form { margin-top: .9rem; }
+.option-list {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: .7rem .9rem .9rem;
+    margin-bottom: 1rem;
+}
+.option-list legend { padding: 0 .35rem; }
+.option {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    padding: .5rem .6rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: .5rem;
+    cursor: pointer;
+    transition: background .15s, border-color .15s;
+}
+.option:last-child { margin-bottom: 0; }
+.option:hover { background: #f8fafc; border-color: var(--primary); }
+.option input[type="radio"] { accent-color: var(--primary); width: 1rem; height: 1rem; }
+.option:has(input:checked) { background: #eff6ff; border-color: var(--primary); }
+
+/* Stat counters (dashboard) */
+.stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.75rem;
+}
+.stat {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--primary);
+    border-radius: var(--radius);
+    padding: 1rem 1.1rem;
+    box-shadow: var(--shadow);
+}
+.stat .value { font-size: 1.9rem; font-weight: 700; line-height: 1.1; }
+.stat .label { font-size: .84rem; color: var(--text-soft); text-transform: uppercase; letter-spacing: .4px; }
+.stat.is-danger { border-left-color: var(--danger); }
+.stat.is-success { border-left-color: var(--success); }
+.stat.is-warning { border-left-color: var(--warning); }
+
+/*
+ * TC-14: the "Failed" counter must turn RED when tampering is found -
+ * the number itself, not just the left border. A 2px border change is
+ * too easy to miss on a security signal.
+ */
+.stat.is-danger { background: #fef2f2; }
+.stat.is-danger .value { color: var(--danger); }
+.stat.is-success .value { color: var(--success); }
+
+/* Integrity panel (Stage 10, FR-07) */
+.integrity-panel { margin-bottom: 1.5rem; }
+.integrity-panel h2 { margin-bottom: .9rem; }
+.integrity-panel .inline-form { margin-bottom: .75rem; }
+.hint.small { font-size: .82rem; }
+
+/* Poll result bars */
+.result-row { margin-bottom: 1rem; }
+.result-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    font-size: .95rem;
+    margin-bottom: .3rem;
+}
+.result-head .pct { font-weight: 700; }
+
+.bar {
+    height: 26px;
+    background: #e2e8f0;
+    border-radius: 999px;
+    overflow: hidden;
+}
+.bar > span {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, var(--primary), var(--accent));
+    border-radius: 999px;
+    transition: width .4s ease;
+}
+
+/* Validation error list (registration / login forms) */
+.error-list {
+    margin: 0 0 1.1rem;
+    padding: .75rem 1rem .75rem 2.25rem;
+    background: #fef2f2;
+    border-left: 4px solid var(--danger);
+    border-radius: var(--radius-sm);
+    color: #991b1b;
+    font-size: .92rem;
+}
+.error-list li { margin: .15rem 0; }
+
+/* ---------- 5. Page-specific ---------- */
+.page-landing { background: var(--bg); color: var(--text-invert); display: flex; flex-direction: column; min-height: 100vh; }
+.page-landing .hero { flex: 1; padding: 3.5rem 1.25rem; text-align: center; }
+.page-landing .tagline { color: #94a3b8; font-size: 1.08rem; max-width: 640px; margin: 0 auto 1.75rem; }
+.hero-actions { display: flex; gap: .9rem; justify-content: center; flex-wrap: wrap; }
+
+.stage-note {
+    display: inline-block;
+    background: rgba(79, 70, 229, .18);
+    border: 1px solid rgba(129, 140, 248, .45);
+    color: #c7d2fe;
+    padding: .6rem 1.1rem;
+    border-radius: var(--radius);
+    font-size: .9rem;
+    margin-top: .5rem;
+}
+
+.page-error { display: grid; place-items: center; min-height: 100vh; background: var(--surface-soft); }
+.error-box { text-align: center; max-width: 520px; }
+.error-code { color: var(--text-soft); font-size: .9rem; }
+
+.page-admin { background: var(--surface-soft); }
+
+/* Section headings inside pages */
+.section-title {
+    margin: 2.25rem 0 1rem;
+    padding-bottom: .4rem;
+    border-bottom: 2px solid var(--border);
+}
+
+/* ---------- 6. Responsive ---------- */
+@media (max-width: 640px) {
+    body { font-size: 15px; }
+    .header-inner { justify-content: center; text-align: center; }
+    .form-card { padding: 1.4rem; margin: 1.5rem auto; }
+    .stat .value { font-size: 1.5rem; }
+    table.data th, table.data td { padding: .55rem .6rem; }
+}

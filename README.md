@@ -195,11 +195,26 @@ services:
 
 **Go live (one time, ~10 min):** Render Dashboard → **New + → Blueprint**
 → connect this repo → enter an admin password when prompted → Deploy.
-App comes up at `https://secure-polling.onrender.com/secure-polling/`
-(login: `admin` + your password).
+App comes up at `https://secure-polling-mxqw.onrender.com/secure-polling/`
+(login: `admin` + the password you set).
 
 Full walkthrough, free-plan limits (idle sleep, ephemeral SQLite) and
 troubleshooting: **[`docs/deploy-render.md`](docs/deploy-render.md)**
+
+## 🌐 Frontend (Vercel)
+
+Servlets and SQLite need the JVM above, so the **static entry point** ships
+separately: [`frontend/`](frontend/) holds the landing page, stylesheet and a
+styled 404 — every nav/CTA link points at the live Render app.
+
+| | |
+|---|---|
+| Live site | **<https://secure-polling-frontend.vercel.app>** |
+| Backend app | <https://secure-polling-mxqw.onrender.com/secure-polling/> |
+| Source | `frontend/index.html`, `frontend/css/style.css`, `frontend/404.html` |
+
+Deployed as a static project via the Vercel REST API (no build step); the
+same files also work with a drag-and-drop upload or `vercel --prod`.
 
 ## 🧪 Testing
 
