@@ -63,6 +63,40 @@ that the stored responses were not modified.
 
 **Not used (per PRD):** Spring Boot, React, Node.js, MongoDB, PHP, MySQL, Angular.
 
+## 🏗 Architecture
+
+Classic three-layer MVC-style design, one request per servlet:
+
+```
+Browser (HTML + CSS, no JS frameworks)
+   │  HTTP  (JSESSIONID cookie + per-form CSRF token)
+   ▼
+Filters ── AuthFilter (login required?) ── AdminFilter (role ADMIN?) ── CSRF check
+   ▼
+Controllers (servlets) ── parse input, validate, choose a view
+   ▼
+Services ── business rules: one-vote-per-poll, close/verify, audit,
+            suspicious-activity flags, integrity status
+   ▼
+DAOs ── PreparedStatement only (no string-built SQL anywhere)
+   ▼
+SQLite (database/polling.db)  ←  single file, WAL journal
+```
+
+- **Templates:** servlets render `WEB-INF/pages/*.html` through `util/Template`,
+  which **auto-escapes every variable** unless the key ends in `_html`
+  (output-encoding is the XSS defence, not input filtering).
+- **Integrity:** each response stores `response_hash = SHA-256(payload + salt)`;
+  verification recomputes and compares every row (`IntegrityService`).
+- **Duplicate votes:** three layers — Java check → SQL `NOT EXISTS` atomic
+  insert → DB `UNIQUE (user_id, poll_id)`; a race can never double-insert.
+- **Audit + suspicion:** every security-relevant event writes an audit row;
+  `SuspiciousService` flags FR-09 conditions and mirrors each flag into the
+  audit trail.
+
+Request flow, layer responsibilities and the full class map:
+**[`docs/architecture.md`](docs/architecture.md)**
+
 ## 📁 Folder Structure
 
 ```
@@ -78,7 +112,8 @@ Raina_mip/
 │   ├── css/  js/  images/
 │   └── WEB-INF/web.xml
 ├── database/          # schema.sql  (+ polling.db, git-ignored)
-├── docs/              # PRD, architecture, DB design, milestones, guides
+├── docs/              # PRD, architecture, DB design, milestones, guides,
+│   └── screenshots/   #   + UI screenshots used in this README
 ├── tests/             # Test cases and test scripts
 ├── scripts/           # setup.bat, build.bat, start/stop-tomcat.bat
 ├── lib/               # Downloaded JARs (git-ignored, fetched by setup.bat)
@@ -140,11 +175,58 @@ scripts\stop-tomcat.bat
 
 ## 🧪 Testing
 
-See `tests/` — each test case documents its **expected output**.
+The project has **11 PowerShell test suites** (`tests/stageN-test.ps1`) covering
+the PRD's test cases (TC-01 … TC-20) — **415 assertions** in total. Each suite
+starts a fresh cookie jar, drives the real HTTP endpoints with `curl`, and
+verifies both the response and the database.
+
+```powershell
+# Build first (suites test the deployed WAR)
+scripts\build.bat
+
+# Run one suite (example: security review, TC-19 + TC-20)
+powershell -NoProfile -ExecutionPolicy Bypass -File tests\stage15-test.ps1
+
+# Run the full regression
+foreach ($t in 5..15) {
+    powershell -NoProfile -ExecutionPolicy Bypass -File "tests\stage$t-test.ps1"
+}
+```
+
+Output ends with `PASSED: n   FAILED: 0` — every check prints `PASS`/`FAIL`
+with the reason inline.
+
+| Area | Suites | Covers |
+|---|---|---|
+| Auth & registration | stage5, stage6 | TC-01…TC-05, TC-17, TC-18 (incl. PBKDF2, admin/user separation) |
+| Poll lifecycle | stage7, stage8 | TC-06…TC-09, TC-11 (create/edit/close, role rules) |
+| Voting & duplicates | stage9 | TC-10, TC-12 + 6-way parallel race on one poll |
+| Integrity | stage10 | TC-13, TC-14 (tamper → detect, `TamperProbe`) |
+| Audit & suspicious flags | stage11, stage12 | TC-15, TC-16 (FR-09 flags, live rule reload) |
+| Results & dashboard | stage13, stage14 | 70/30 sample gate, all 8 FR-11 counters |
+| Security review | stage15 | TC-19 SQL injection, TC-20 XSS, headers/cookies/storage |
+
+Read-only DB probes for manual checks live beside them (`tests/QueryProbe.java`,
+`SchemaProbe.java`, `TamperProbe.java`). Full case list with expected outputs:
+**[`tests/TEST-CASES.md`](tests/TEST-CASES.md)**
 
 ## 🖼 Screenshots
 
-_Stage 16 — will be added after the UI is complete._
+Captured from the running app at `http://localhost:8080/secure-polling/`.
+
+**Landing page**
+![Landing page](docs/screenshots/01-landing.png)
+
+**User login** (note: the identifier box reflects input escaped — Stage 15)
+![Login](docs/screenshots/02-login.png)
+
+**Administrator dashboard** — FR-11: 6 counters, SHA-256 integrity panel, red
+state on suspicious activity
+![Admin dashboard](docs/screenshots/03-dashboard.png)
+
+**Poll results** — percentages and bar widths built from one string, so they
+can never disagree (70% / 30% on a 10-vote sample)
+![Poll results](docs/screenshots/04-results.png)
 
 ## 🔮 Future Improvements
 
