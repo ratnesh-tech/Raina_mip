@@ -1,0 +1,12 @@
+# Git line-endings ka contract.
+#
+# *.sh LF chahiye: Docker image (Linux) me entrypoint.sh CRLF ke
+# saath execute hoti hai to shebang toot jaati hai
+# (#!/bin/sh -> #!/bin/sh\r -> "bad interpreter").
+# .gitattributes checkout par FORCE karti hai, chahe Windows par
+# autocrlf ho ya na ho. Dockerfile me sed bhi hai (doosra safety net).
+*.sh   text eol=lf
+
+# Windows scripts Windows endings me hi rehne do (local use).
+*.bat  text eol=crlf
+*.ps1  text eol=crlf

@@ -1,0 +1,23 @@
+# =====================================================================
+#  Render Blueprint - repo connect karte hi ye file se deploy banta hai.
+#  Step-by-step guide: docs/deploy-render.md
+#
+#  Kyun Render? Ye app Java Servlets + Tomcat + SQLite hai - chalta hai
+#  ek JVM process ke andar. Vercel sirf static/serverless (Node/Python)
+#  chala sakta hai, isliye Render (Docker runtime) sahi jagah hai.
+# =====================================================================
+
+services:
+  - type: web
+    name: secure-polling          # -> https://secure-polling.onrender.com
+    runtime: docker               # Dockerfile root par hai
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free                    # 0.1 CPU / 512 MB - demo ke liye kaafi
+    healthCheckPath: /secure-polling/   # Tomcat boot hote hi 200 aana chahiye
+    envVars:
+      # Admin ka password - Blueprint creation ke waqt prompt aayega.
+      # Dashboard > Environment se baad me bhi badal sakte ho.
+      # YAAD RAKHO: username `admin`, ye hi password login me lagega.
+      - key: POLLING_ADMIN_PASSWORD
+        sync: false

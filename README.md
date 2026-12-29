@@ -173,6 +173,34 @@ scripts\stop-tomcat.bat
 | Suspicious-activity detection rules | `config/detection-rules.properties` | `enabled=true`, 5 failed logins in 15 min = `HIGH` flag, `/admin/*` probes by a logged-in user flagged. Edited **live** — the file's mtime is checked on every rule use, so changes apply without restarting Tomcat. |
 | Admin account | `com.polling.util.AdminSeeder` | seeded on first start; password in `POLLING_ADMIN_PASSWORD` env var, or generated into `database/admin-credentials.txt` (**gitignored**) |
 
+## ☁️ Deployment (Render)
+
+The app runs inside a JVM (Java Servlets + Tomcat), so it needs a host
+that can run Docker — **Vercel** (static/serverless only) can't run
+servlets. This repo deploys to **[Render](https://render.com)**'s free
+plan via a Blueprint:
+
+```yaml
+# render.yaml (repo root) - full file in the repo
+services:
+  - type: web
+    name: secure-polling
+    runtime: docker          # Dockerfile builds the WAR + Tomcat image
+    plan: free
+    healthCheckPath: /secure-polling/
+    envVars:
+      - key: POLLING_ADMIN_PASSWORD   # prompted on first setup
+        sync: false
+```
+
+**Go live (one time, ~10 min):** Render Dashboard → **New + → Blueprint**
+→ connect this repo → enter an admin password when prompted → Deploy.
+App comes up at `https://secure-polling.onrender.com/secure-polling/`
+(login: `admin` + your password).
+
+Full walkthrough, free-plan limits (idle sleep, ephemeral SQLite) and
+troubleshooting: **[`docs/deploy-render.md`](docs/deploy-render.md)**
+
 ## 🧪 Testing
 
 The project has **11 PowerShell test suites** (`tests/stageN-test.ps1`) covering

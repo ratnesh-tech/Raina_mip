@@ -1,0 +1,27 @@
+# Docker build context chota + safe rakho.
+# Sabse zaroori: tools/ (50MB Tomcat) aur lib/ (JARs Dockerfile
+# khud download karta hai) - context upload me kabhi nahi jaane chahiye.
+
+.git/
+.gitignore
+.gitattributes
+
+# Local server + downloaded deps (Dockerfile inhe dobara banata hai)
+tools/
+lib/
+build/
+
+# Documentation aur tests image me nahi chahiye
+docs/
+tests/
+scripts/
+*.md
+
+# RUNTIME DATA - kabhi image me mat daalo (secrets + real data)
+database/*.db
+database/*.db-journal
+database/*.db-wal
+database/*.db-shm
+database/admin-credentials.txt
+
+# NOTE: database/schema.sql aur config/ chahiye - inhe EXCLUDE mat karo.
